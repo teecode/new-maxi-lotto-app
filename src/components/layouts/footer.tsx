@@ -77,6 +77,7 @@ const Footer = () => {
               <h2 className="mb-2 text-lg font-bold text-[#fff100] capitalize dark:text-white">Play &amp; Learn</h2>
               <ul className="text-white text-sm font-medium space-y-3">
                 <li><Link to="/play" className="hover:underline">Play 5/90 Lotto</Link></li>
+                <li><Link to="/sure-balls" className="hover:underline">Sure Balls 6/48</Link></li>
                 <li><Link to="/results" className="hover:underline">Lotto Results</Link></li>
                 <li><Link to="/how-to-play" className="hover:underline">How to Play</Link></li>
                 <li><Link to="/2-sure-lotto" className="hover:underline">2 Sure Lotto</Link></li>

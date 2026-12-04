@@ -8,7 +8,7 @@ import { useQueryClient } from "@tanstack/react-query"
 interface PlaceBetProps {
   user?: MinimalUser | null
   betsList: BetList[]
-  selectedGame: { gameID: number } | null
+  selectedGame: { gameID: number; gameName?: string; endDateTime?: string } | null
   resetAllGames: () => void
   syncUser: () => Promise<void>
   ticketType?: number // Added
@@ -16,6 +16,8 @@ interface PlaceBetProps {
   voucherId?: string | null
   /** After a ticket was paid with the voucher */
   onVoucherUsed?: () => void
+  /** Called right after a ticket is successfully placed (with picked balls prior to reset) */
+  onBetSuccess?: (info: { balls: number[]; gameName?: string; endDateTime?: string }) => void
 }
 
 export const usePlaceBet = ({
@@ -26,7 +28,8 @@ export const usePlaceBet = ({
   syncUser,
   ticketType, // Added
   voucherId,
-  onVoucherUsed
+  onVoucherUsed,
+  onBetSuccess
 }: PlaceBetProps) => {
 
   const [loading, setLoading] = useState(false)
@@ -133,8 +136,19 @@ export const usePlaceBet = ({
           toast.info(`Friendly Reminder: You have staked a total of ₦${newTotal.toLocaleString()} today. Please gamble safely.`, { duration: 5000 });
         }
 
+        const submittedBalls = Array.from(
+          new Set(
+            betsList.flatMap((b) => [...(b.selectedBalls || []), ...(b.bankerBalls || []), ...(b.againstBalls || [])])
+          )
+        ).filter((n) => Number.isInteger(n) && n >= 1 && n <= 90)
+
         resetAllGames()
         await syncUser()
+        onBetSuccess?.({
+          balls: submittedBalls,
+          gameName: selectedGame?.gameName,
+          endDateTime: selectedGame?.endDateTime,
+        })
       }
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } catch (error: any) {

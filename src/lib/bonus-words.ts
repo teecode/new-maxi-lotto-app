@@ -73,6 +73,8 @@ export function taskText(bonus: BonusPromotion): string {
 			return 'Just claim it';
 		case 'Signup':
 			return bonus.anyReferralCode ? 'Sign up with a referral code' : 'Sign up with a promo code';
+		case 'Birthday':
+			return 'Celebrate your birthday with MaxiLotto';
 		default:
 			return bonus.text || '';
 	}
@@ -87,6 +89,10 @@ export function taskNote(bonus: BonusPromotion): string {
 	if (bonus.kind === 'Claim' && bonus.minimumDeposited) parts.push(`for players who have deposited ${naira(bonus.minimumDeposited)}+`);
 	if (bonus.kind === 'Claim' && !bonus.minimumDeposited) parts.push('no deposit needed');
 	if (bonus.kind === 'Signup') parts.push('new players only · given at sign-up');
+	if (bonus.kind === 'Birthday') {
+		parts.push('online customers · once per calendar year');
+		if (bonus.minimumDeposited) parts.push(`deposited ${naira(bonus.minimumDeposited)}+`);
+	}
 	if (bonus.repeatable && bonus.maxPerCustomer) parts.push(`up to ${bonus.maxPerCustomer} ${plural(bonus.maxPerCustomer, 'time', 'times')}${bonus.scheduled ? ' each round' : ''}`);
 	if (!bonus.repeatable && bonus.scheduled) parts.push('once each round');
 	return parts.join(' · ');
@@ -107,6 +113,7 @@ export function termsList(bonus: BonusPromotion): string[] {
 	else if (bonus.kind === 'Play' && bonus.onlyTicketType) out.push('Only 5/90 tickets from the Play page count; accumulators do not.');
 	if (bonus.kind === 'Deposit') out.push(bonus.scheduled ? 'Only deposits made on its days count.' : 'Only deposits made while it runs count.');
 	if (bonus.kind === 'Signup') out.push('Given the moment you sign up with a qualifying code; it cannot be added to an existing account.');
+	if (bonus.kind === 'Birthday') out.push('Prepared automatically on your birthday for online customers (strictly once per calendar year).');
 	if (bonus.scheduled) out.push('Each round (days in a row, such as a weekend) starts from zero.');
 	out.push('A free ticket pays your stake up to its value; your wallet is not charged.');
 	if (bonus.freeTicketType === ACCUMULATOR) out.push('The free ticket can only be played as an accumulator.');
@@ -164,12 +171,14 @@ export function statusView(bonus: BonusPromotion): StatusView | null {
 			return { tone: 'green', title: 'Done! Your free ticket is on its way', detail: 'It arrives within 5 minutes.', progress: { value: 1, max: 1, text: 'Complete' } };
 		case 'Earned':
 			if (bonus.kind === 'Signup') return { tone: 'violet', title: 'You got this when you signed up', detail: 'Find it in your free tickets.' };
+			if (bonus.kind === 'Birthday') return { tone: 'violet', title: 'Birthday gift activated for this year', detail: 'Find it in your free tickets.' };
 			return { tone: 'violet', title: bonus.scheduled ? 'You earned it this round' : 'You earned this one', detail: 'Find it in your free tickets.' };
 		case 'Done':
 			return { tone: 'slate', title: 'You have had the most from this one', detail: bonus.scheduled ? 'It starts again next round.' : undefined };
 		case 'SoldOut':
 			return { tone: 'slate', title: 'All free tickets are gone for now', detail: bonus.scheduled ? 'Try again next round.' : undefined };
 		case 'Waiting':
+			if (bonus.kind === 'Birthday') return { tone: 'slate', title: 'Activates on your birthday', detail: 'Make sure your date of birth is saved in your profile.' };
 			return { tone: 'slate', title: bonus.nextOn ? `Starts ${dayLabel(bonus.nextOn)}` : 'Not on today' };
 		default:
 			return null;

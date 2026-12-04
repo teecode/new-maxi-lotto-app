@@ -20,11 +20,17 @@ import {useEffect, useState} from 'react'
 import MobileNav from './mobile-nav-drawer';
 import NotificationBell from '@/components/notification-bell';
 import type {navGroupProps} from "@/types";
+import {useSureballRules} from '@/hooks/useSureballs';
 
 const navGroups: Array<navGroupProps> = [
   {
     title: "Play 5/90",
     url: "/play",
+    single: true,
+  },
+  {
+    title: "Sure Balls",
+    url: "/sure-balls",
     single: true,
   },
   {
@@ -62,6 +68,9 @@ const navGroups: Array<navGroupProps> = [
 ];
 
 const Navbar = () => {
+  // Sure Balls stays out of the menu until the game is switched on
+  const {data: sureballRules} = useSureballRules();
+  const visibleNavGroups = navGroups.filter((g) => g.url !== '/sure-balls' || sureballRules?.isEnabled === true);
 
   const {isAuthenticated, minimalUser: user, syncUser} = useAuthStore();
   const [isScrolled, setIsScrolled] = useState(false);
@@ -106,7 +115,7 @@ const Navbar = () => {
         <div className="flex items-center gap-1.5 sm:gap-3">
           {/* Hamburger Icon (Mobile) */}
           <div className="lg:hidden">
-            <MobileNav navGroups={navGroups}/>
+            <MobileNav navGroups={visibleNavGroups}/>
           </div>
           <Link to="/" className="flex items-center gap-1 sm:gap-2 group">
             <div className="relative">
@@ -123,7 +132,7 @@ const Navbar = () => {
         </div>
 
         <ul className="hidden lg:flex items-center gap-1">
-          {navGroups.map((group) =>
+          {visibleNavGroups.map((group) =>
             group.single ? (
               <li key={group.title}>
                 <Link

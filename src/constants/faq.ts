@@ -93,6 +93,11 @@ export const FAQ_DATA: FaqItem[] = [
 			'Apply online on the Become an Agent page. Choose a bet shop or lotto terminal setup, fill in your personal, KYC, business and bank details, and submit. Bet shop activation can be completed within a day; lotto terminals take longer because of compliance checks.',
 	},
 	{
+		question: 'What is Sure Balls 6/48 and how does it work?',
+		answer:
+			'[Sure Balls 6/48](/sure-balls) is a live fast-draw game held every 10 minutes between 05:00 and 24:00 (WAT). You pick 6 to 10 numbers from 1 to 48 (or play 8 Colour sets or Side Bets) while 35 balls are drawn live. Matching all 6 numbers of a line pays from 1x up to 10,000x depending on how early your 6th ball drops, alongside Bonus Clovers (up to 3x), Yellow Screen (2x), +5 Ball stake-back, and a Progressive Jackpot on tickets from ₦200.',
+	},
+	{
 		question: 'How does the Ambassador (Referral) program work?',
 		answer:
 			'You can earn up to 20% commission by referring friends to MaxiLotto! Navigate to your Profile Settings, click on the Referral tab, and copy your unique link. When friends sign up using your link, they become your downline and you earn passive income on their activities. Terms and conditions apply.',

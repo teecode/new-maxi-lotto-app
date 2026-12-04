@@ -9,6 +9,7 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as SureBallsTvRouteImport } from './routes/sure-balls-tv'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AppRouteImport } from './routes/app'
 import { Route as LayoutRouteImport } from './routes/_layout'
@@ -19,6 +20,7 @@ import { Route as AuthLoginRouteImport } from './routes/auth/login'
 import { Route as AuthForgotPasswordRouteImport } from './routes/auth/forgot-password'
 import { Route as LayoutWithdrawalPolicyRouteImport } from './routes/_layout/withdrawal-policy'
 import { Route as LayoutTermsAndConditionRouteImport } from './routes/_layout/terms-and-condition'
+import { Route as LayoutSureBallsRouteImport } from './routes/_layout/sure-balls'
 import { Route as LayoutResultsRouteImport } from './routes/_layout/results'
 import { Route as LayoutResponsibleGamblingRouteImport } from './routes/_layout/responsible-gambling'
 import { Route as LayoutPromotionsRouteImport } from './routes/_layout/promotions'
@@ -57,6 +59,11 @@ import { Route as AuthenticatedPayoutsPayoutIdRouteImport } from './routes/_auth
 import { Route as AuthenticatedDepositSarepayTransferRouteImport } from './routes/_authenticated/deposit/sarepay-transfer'
 import { Route as AuthenticatedDepositVerifyDepositIdRouteImport } from './routes/_authenticated/deposit/verify/$depositId'
 
+const SureBallsTvRoute = SureBallsTvRouteImport.update({
+  id: '/sure-balls-tv',
+  path: '/sure-balls-tv',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
@@ -103,6 +110,11 @@ const LayoutWithdrawalPolicyRoute = LayoutWithdrawalPolicyRouteImport.update({
 const LayoutTermsAndConditionRoute = LayoutTermsAndConditionRouteImport.update({
   id: '/terms-and-condition',
   path: '/terms-and-condition',
+  getParentRoute: () => LayoutRoute,
+} as any)
+const LayoutSureBallsRoute = LayoutSureBallsRouteImport.update({
+  id: '/sure-balls',
+  path: '/sure-balls',
   getParentRoute: () => LayoutRoute,
 } as any)
 const LayoutResultsRoute = LayoutResultsRouteImport.update({
@@ -313,6 +325,7 @@ export interface FileRoutesByFullPath {
   '/': typeof LayoutIndexRoute
   '/app': typeof AppRoute
   '/auth': typeof AuthRouteWithChildren
+  '/sure-balls-tv': typeof SureBallsTvRoute
   '/bonuses': typeof AuthenticatedBonusesRoute
   '/favourite-balls': typeof AuthenticatedFavouriteBallsRoute
   '/profile': typeof AuthenticatedProfileRoute
@@ -335,6 +348,7 @@ export interface FileRoutesByFullPath {
   '/promotions': typeof LayoutPromotionsRoute
   '/responsible-gambling': typeof LayoutResponsibleGamblingRoute
   '/results': typeof LayoutResultsRoute
+  '/sure-balls': typeof LayoutSureBallsRoute
   '/terms-and-condition': typeof LayoutTermsAndConditionRoute
   '/withdrawal-policy': typeof LayoutWithdrawalPolicyRoute
   '/auth/forgot-password': typeof AuthForgotPasswordRoute
@@ -360,6 +374,7 @@ export interface FileRoutesByTo {
   '/': typeof LayoutIndexRoute
   '/app': typeof AppRoute
   '/auth': typeof AuthRouteWithChildren
+  '/sure-balls-tv': typeof SureBallsTvRoute
   '/bonuses': typeof AuthenticatedBonusesRoute
   '/favourite-balls': typeof AuthenticatedFavouriteBallsRoute
   '/profile': typeof AuthenticatedProfileRoute
@@ -382,6 +397,7 @@ export interface FileRoutesByTo {
   '/promotions': typeof LayoutPromotionsRoute
   '/responsible-gambling': typeof LayoutResponsibleGamblingRoute
   '/results': typeof LayoutResultsRoute
+  '/sure-balls': typeof LayoutSureBallsRoute
   '/terms-and-condition': typeof LayoutTermsAndConditionRoute
   '/withdrawal-policy': typeof LayoutWithdrawalPolicyRoute
   '/auth/forgot-password': typeof AuthForgotPasswordRoute
@@ -409,6 +425,7 @@ export interface FileRoutesById {
   '/_layout': typeof LayoutRouteWithChildren
   '/app': typeof AppRoute
   '/auth': typeof AuthRouteWithChildren
+  '/sure-balls-tv': typeof SureBallsTvRoute
   '/_authenticated/bonuses': typeof AuthenticatedBonusesRoute
   '/_authenticated/favourite-balls': typeof AuthenticatedFavouriteBallsRoute
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
@@ -431,6 +448,7 @@ export interface FileRoutesById {
   '/_layout/promotions': typeof LayoutPromotionsRoute
   '/_layout/responsible-gambling': typeof LayoutResponsibleGamblingRoute
   '/_layout/results': typeof LayoutResultsRoute
+  '/_layout/sure-balls': typeof LayoutSureBallsRoute
   '/_layout/terms-and-condition': typeof LayoutTermsAndConditionRoute
   '/_layout/withdrawal-policy': typeof LayoutWithdrawalPolicyRoute
   '/auth/forgot-password': typeof AuthForgotPasswordRoute
@@ -459,6 +477,7 @@ export interface FileRouteTypes {
     | '/'
     | '/app'
     | '/auth'
+    | '/sure-balls-tv'
     | '/bonuses'
     | '/favourite-balls'
     | '/profile'
@@ -481,6 +500,7 @@ export interface FileRouteTypes {
     | '/promotions'
     | '/responsible-gambling'
     | '/results'
+    | '/sure-balls'
     | '/terms-and-condition'
     | '/withdrawal-policy'
     | '/auth/forgot-password'
@@ -506,6 +526,7 @@ export interface FileRouteTypes {
     | '/'
     | '/app'
     | '/auth'
+    | '/sure-balls-tv'
     | '/bonuses'
     | '/favourite-balls'
     | '/profile'
@@ -528,6 +549,7 @@ export interface FileRouteTypes {
     | '/promotions'
     | '/responsible-gambling'
     | '/results'
+    | '/sure-balls'
     | '/terms-and-condition'
     | '/withdrawal-policy'
     | '/auth/forgot-password'
@@ -554,6 +576,7 @@ export interface FileRouteTypes {
     | '/_layout'
     | '/app'
     | '/auth'
+    | '/sure-balls-tv'
     | '/_authenticated/bonuses'
     | '/_authenticated/favourite-balls'
     | '/_authenticated/profile'
@@ -576,6 +599,7 @@ export interface FileRouteTypes {
     | '/_layout/promotions'
     | '/_layout/responsible-gambling'
     | '/_layout/results'
+    | '/_layout/sure-balls'
     | '/_layout/terms-and-condition'
     | '/_layout/withdrawal-policy'
     | '/auth/forgot-password'
@@ -604,10 +628,18 @@ export interface RootRouteChildren {
   LayoutRoute: typeof LayoutRouteWithChildren
   AppRoute: typeof AppRoute
   AuthRoute: typeof AuthRouteWithChildren
+  SureBallsTvRoute: typeof SureBallsTvRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/sure-balls-tv': {
+      id: '/sure-balls-tv'
+      path: '/sure-balls-tv'
+      fullPath: '/sure-balls-tv'
+      preLoaderRoute: typeof SureBallsTvRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/auth': {
       id: '/auth'
       path: '/auth'
@@ -676,6 +708,13 @@ declare module '@tanstack/react-router' {
       path: '/terms-and-condition'
       fullPath: '/terms-and-condition'
       preLoaderRoute: typeof LayoutTermsAndConditionRouteImport
+      parentRoute: typeof LayoutRoute
+    }
+    '/_layout/sure-balls': {
+      id: '/_layout/sure-balls'
+      path: '/sure-balls'
+      fullPath: '/sure-balls'
+      preLoaderRoute: typeof LayoutSureBallsRouteImport
       parentRoute: typeof LayoutRoute
     }
     '/_layout/results': {
@@ -1012,6 +1051,7 @@ interface LayoutRouteChildren {
   LayoutPromotionsRoute: typeof LayoutPromotionsRoute
   LayoutResponsibleGamblingRoute: typeof LayoutResponsibleGamblingRoute
   LayoutResultsRoute: typeof LayoutResultsRoute
+  LayoutSureBallsRoute: typeof LayoutSureBallsRoute
   LayoutTermsAndConditionRoute: typeof LayoutTermsAndConditionRoute
   LayoutWithdrawalPolicyRoute: typeof LayoutWithdrawalPolicyRoute
   LayoutIndexRoute: typeof LayoutIndexRoute
@@ -1034,6 +1074,7 @@ const LayoutRouteChildren: LayoutRouteChildren = {
   LayoutPromotionsRoute: LayoutPromotionsRoute,
   LayoutResponsibleGamblingRoute: LayoutResponsibleGamblingRoute,
   LayoutResultsRoute: LayoutResultsRoute,
+  LayoutSureBallsRoute: LayoutSureBallsRoute,
   LayoutTermsAndConditionRoute: LayoutTermsAndConditionRoute,
   LayoutWithdrawalPolicyRoute: LayoutWithdrawalPolicyRoute,
   LayoutIndexRoute: LayoutIndexRoute,
@@ -1061,6 +1102,7 @@ const rootRouteChildren: RootRouteChildren = {
   LayoutRoute: LayoutRouteWithChildren,
   AppRoute: AppRoute,
   AuthRoute: AuthRouteWithChildren,
+  SureBallsTvRoute: SureBallsTvRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

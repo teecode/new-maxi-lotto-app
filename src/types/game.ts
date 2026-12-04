@@ -78,6 +78,9 @@ export interface GameTicket {
 	expiry: string | null;
 	playedBy: string;
 	voucherId: number;
+	sureballRoundCode?: string | null;
+	sureballJackpotCode?: string | null;
+	sureballJackpotWonAmount?: number | null;
 }
 
 export interface BetSlip {

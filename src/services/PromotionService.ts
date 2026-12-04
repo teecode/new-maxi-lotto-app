@@ -38,8 +38,8 @@ export interface BonusPromotion {
 	/** The free ticket pays for this kind of ticket only: 1 = 5/90, 2 = accumulator; empty for either */
 	freeTicketType?: number | null;
 
-	/** "Play" (tickets), "Deposit", "Claim", or "Signup" (given when a new player signs up with a qualifying code) */
-	kind?: 'Play' | 'Deposit' | 'Claim' | 'Signup' | null;
+	/** "Play" (tickets), "Deposit", "Claim", "Signup", or "Birthday" */
+	kind?: 'Play' | 'Deposit' | 'Claim' | 'Signup' | 'Birthday' | null;
 	/** For Signup: any referrer's code qualifies (else only codes the back office chose) */
 	anyReferralCode?: boolean;
 	/** For Play: T (any ticket), W (won), L (lost) */

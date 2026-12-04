@@ -36,6 +36,7 @@ import {useMyVouchers, useRefreshBonuses} from '@/hooks/useBonusPromotions'
 import {checkVoucher, naira, ticketTypeFits} from '@/lib/bonus-words'
 import {sortGamesForPlay} from '@/lib/sort-games'
 import {isGameClosed} from '@/lib/game-time'
+import {useSureballRules} from '@/hooks/useSureballs'
 import {cn, formatCurrency} from '@/lib/utils'
 import {Gift} from 'lucide-react'
 
@@ -44,6 +45,9 @@ const FormSchema = z.object({
 })
 
 const OPTIONS: EmblaOptionsType = {loop: true}
+
+import { PlayWhileYouWaitDialog, type WaitPromptPayload } from '@/components/play/PlayWhileYouWaitDialog'
+import { PLAY_WHILE_YOU_WAIT_STORAGE, shouldShowPlayWhileYouWait } from '@/lib/play-while-you-wait'
 
 export const Route = createFileRoute('/_layout/play')({
   component: RouteComponent,
@@ -66,6 +70,7 @@ function RouteComponent() {
   const {data: betTypes} = useGetBetTypes()
   const {data: games, isLoading: gamesLoading} = useFetchDailyGames()
   const {data: favoriteBalls} = useFetchFavouriteBalls(user)
+  const {data: sureballRules} = useSureballRules()
 
   const sortedGames = useMemo(() => (games ? sortGamesForPlay(games) : []), [games])
 
@@ -273,6 +278,8 @@ function RouteComponent() {
   }
 
   // Handle place bet
+  const [waitPrompt, setWaitPrompt] = useState<WaitPromptPayload | null>(null)
+
   const {
     handlePlaceBet,
     loading,
@@ -292,6 +299,26 @@ function RouteComponent() {
     onVoucherUsed: () => {
       setVoucherId(null)
       refreshBonuses()
+    },
+    onBetSuccess: (info) => {
+      if (sureballRules?.isEnabled === false) return
+      if (info.balls.length === 0) return
+      const nowMs = Date.now()
+      const rawEnd = info.endDateTime?.trim()
+      const drawEndMs = rawEnd ? Date.parse(/(Z|[+-]\d{2}:?\d{2})$/i.test(rawEnd) ? rawEnd : `${rawEnd}+01:00`) : NaN
+      const lastShown = Number(localStorage.getItem(PLAY_WHILE_YOU_WAIT_STORAGE.lastShownAt) || 0)
+      const lastPlayedSb = Number(localStorage.getItem(PLAY_WHILE_YOU_WAIT_STORAGE.lastPlayedSbAt) || 0)
+      const dismissCount = Number(localStorage.getItem(PLAY_WHILE_YOU_WAIT_STORAGE.dismissCount) || 0)
+      if (shouldShowPlayWhileYouWait({
+        nowMs,
+        drawEndTimeMs: Number.isNaN(drawEndMs) ? null : drawEndMs,
+        lastShownAtMs: lastShown,
+        lastPlayedSureballsAtMs: lastPlayedSb,
+        dismissCount,
+      })) {
+        localStorage.setItem(PLAY_WHILE_YOU_WAIT_STORAGE.lastShownAt, String(nowMs))
+        setWaitPrompt(info)
+      }
     }
   })
 
@@ -878,6 +905,20 @@ function RouteComponent() {
           )}
 
           <BookedTicketDialog ticketId={bookedTicketId} onClose={() => setBookedTicketId(null)} />
+
+          <PlayWhileYouWaitDialog
+            open={!!waitPrompt}
+            payload={waitPrompt}
+            onClose={(dismissed) => {
+              if (dismissed) {
+                const count = Number(localStorage.getItem(PLAY_WHILE_YOU_WAIT_STORAGE.dismissCount) || 0)
+                localStorage.setItem(PLAY_WHILE_YOU_WAIT_STORAGE.dismissCount, String(count + 1))
+              } else {
+                localStorage.setItem(PLAY_WHILE_YOU_WAIT_STORAGE.dismissCount, '0')
+              }
+              setWaitPrompt(null)
+            }}
+          />
 
           {/* Mobile Sticky Checkout Bar */}
           {betsList.length > 0 && (

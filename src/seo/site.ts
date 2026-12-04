@@ -11,9 +11,10 @@ export const SITE_URL = 'https://maxilotto.ng'
 export const PRODUCTION_HOST = 'maxilotto.ng'
 export const SITE_NAME = 'MaxiLotto'
 export const DEFAULT_OG_IMAGE = `${SITE_URL}/og-image.jpg`
+export const DEFAULT_OG_IMAGE_ALT = 'MaxiLotto — play 5/90 lotto and Sure Balls 6/48 online in Nigeria'
 export const ROBOTS_INDEX = 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1'
 export const DEFAULT_DESCRIPTION =
-  'Play 5/90 lotto online in Nigeria with MaxiLotto. Daily draws, live results, Direct, Perm, Banker and Machine bets, and winnings paid straight to your wallet. 18+.'
+  'Play 5/90 lotto and Sure Balls 6/48 online in Nigeria with MaxiLotto. Daily 5/90 draws, live 10-minute 6/48 draws, Direct, Perm, Banker and Side Bets, and winnings paid straight to your wallet. 18+.'
 
 export interface PageSeo {
   path: string
@@ -23,6 +24,7 @@ export interface PageSeo {
   name: string
   noindex?: boolean
   ogImage?: string
+  ogImageAlt?: string
 }
 
 export const absoluteUrl = (path: string) => (path === '/' ? `${SITE_URL}/` : `${SITE_URL}${path}`)
@@ -61,6 +63,21 @@ const pages: PageSeo[] = [
     title: 'Lotto Accumulator: How Combined Odds Work | MaxiLotto',
     description:
       'Combine multiple predictions for one selected MaxiLotto game into an accumulator ticket. Each leg must win, and the odds of the legs multiply together.',
+  },
+  {
+    path: '/sure-balls',
+    name: 'Sure Balls',
+    title: 'Sure Balls 6/48 — Live Draw Every 10 Minutes, Rules & 10,000x Paytable | MaxiLotto',
+    description:
+      'Play Sure Balls 6/48 online in Nigeria on MaxiLotto. Watch 35 balls drawn live from 48 every 10 minutes — win up to 10,000x your stake, plus System 7–10, 8 Colours, Side Bets, Bonus Clovers (3x), Yellow Screen (2x) and Progressive Jackpot. 18+.',
+    ogImageAlt: 'Sure Balls 6/48 live fast-draw game every 10 minutes on MaxiLotto Nigeria',
+  },
+  {
+    path: '/sure-balls-tv',
+    name: 'Sure Balls TV',
+    title: 'Sure Balls Live Draw | MaxiLotto',
+    description: 'Full-screen Sure Balls live draw for shop screens.',
+    noindex: true,
   },
   {
     path: '/how-to-play',

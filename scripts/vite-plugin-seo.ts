@@ -19,6 +19,7 @@ import { dirname, join, resolve } from 'node:path'
 import type { Plugin } from 'vite'
 import {
   DEFAULT_OG_IMAGE,
+  DEFAULT_OG_IMAGE_ALT,
   INDEXABLE_PAGES,
   ROBOTS_INDEX,
   SEO_PAGES,
@@ -30,6 +31,7 @@ import {
 import { jsonLdFor } from '../src/seo/structured-data'
 import {
   guideHeadline,
+  plainText,
   splitLinks,
   type ContentBlock,
   type ContentSection,
@@ -40,6 +42,7 @@ import { FAQ_DATA } from '../src/constants/faq'
 import { HOME_ABOUT_HEADING, HOME_ABOUT_POINTS, HOME_ABOUT_TEXT } from '../src/content/home'
 import { LOTTO_GUIDE } from '../src/content/lotto-in-nigeria'
 import { TWO_SURE_GUIDE } from '../src/content/two-sure'
+import { SURE_BALLS_GUIDE } from '../src/content/sure-balls'
 import { APK_URL, DOWNLOAD_APP_GUIDE } from '../src/content/download-app'
 import { PROMOTIONS_GUIDE } from '../src/content/promotions'
 import { RESULTS_SECTIONS } from '../src/content/results'
@@ -84,6 +87,7 @@ export const generatedPageFiles = () =>
 function renderHead(page: PageSeo, noindexAll: boolean) {
   const url = absoluteUrl(page.path)
   const image = page.ogImage ?? DEFAULT_OG_IMAGE
+  const imageAlt = page.ogImageAlt ?? DEFAULT_OG_IMAGE_ALT
   const robots = noindexAll ? 'noindex, nofollow' : page.noindex ? 'noindex, follow' : ROBOTS_INDEX
   const json = jsonLdFor(page).replace(/</g, '\\u003c')
   return [
@@ -91,6 +95,7 @@ function renderHead(page: PageSeo, noindexAll: boolean) {
     `<meta name="description" content="${esc(page.description)}"/>`,
     `<meta name="robots" content="${robots}"/>`,
     `<link rel="canonical" href="${url}"/>`,
+    `<link rel="alternate" type="text/markdown" title="MaxiLotto LLM Reference" href="${SITE_URL}/llms.txt"/>`,
     `<meta property="og:type" content="website"/>`,
     `<meta property="og:site_name" content="${SITE_NAME}"/>`,
     `<meta property="og:locale" content="en_NG"/>`,
@@ -100,7 +105,7 @@ function renderHead(page: PageSeo, noindexAll: boolean) {
     `<meta property="og:image" content="${image}"/>`,
     `<meta property="og:image:width" content="1200"/>`,
     `<meta property="og:image:height" content="630"/>`,
-    `<meta property="og:image:alt" content="MaxiLotto — play 5/90 lotto online in Nigeria"/>`,
+    `<meta property="og:image:alt" content="${esc(imageAlt)}"/>`,
     `<meta name="twitter:card" content="summary_large_image"/>`,
     `<meta name="twitter:site" content="@maxilottong"/>`,
     `<meta name="twitter:title" content="${esc(page.title)}"/>`,
@@ -147,11 +152,15 @@ const renderFaq = (heading: string, items: FaqEntry[]) =>
 const betTypes = LOTTO_GUIDE.sections.find((s) => s.id === 'lotto-bet-types')!
 
 /** A guide page (src/content), in the same order as components/content/guide-page.tsx. */
-const renderGuide = (guide: GuideContent, extra = '') =>
+const renderGuide = (
+  guide: GuideContent,
+  extra = '',
+  cta = '<p><a href="/play">Play 5/90 now</a> or <a href="/auth/signup">create a free account</a>. 18+ only.</p>',
+) =>
   `<h1>${esc(guideHeadline(guide))}</h1><p>${rich(guide.intro)}</p>` +
   extra +
   renderSections(guide.sections) +
-  `<p><a href="/play">Play 5/90 now</a> or <a href="/auth/signup">create a free account</a>. 18+ only.</p>` +
+  cta +
   (guide.faq ? renderFaq('Frequently asked questions', guide.faq) : '') +
   (guide.disclaimer ? `<p class="pr-small">${esc(guide.disclaimer)}</p>` : '')
 
@@ -188,6 +197,12 @@ const pageContent: Record<string, () => string> = {
   '/accumulator': () =>
     `<h1>Lotto Accumulator</h1><p>${esc(SEO_PAGES['/accumulator'].description)}</p>` +
     renderSections(ACCUMULATOR_SECTIONS),
+  '/sure-balls': () =>
+    renderGuide(
+      SURE_BALLS_GUIDE,
+      '',
+      '<p><a href="/sure-balls">Play Sure Balls 6/48 live</a> or <a href="/auth/signup">create a free account</a>. 18+ only.</p>',
+    ),
   '/games': () =>
     `<h1>Daily Games</h1><p>${esc(SEO_PAGES['/games'].description)}</p>` +
     `<p>New to 5/90? Read <a href="/how-to-play">how to play</a> first, then check the <a href="/results">latest results</a>.</p>`,
@@ -223,7 +238,7 @@ function renderBody(page: PageSeo, year: number) {
 </style>
 <header class="pr-head">
 <a href="/"><img src="/footer-logo.png" alt="${SITE_NAME}" width="238" height="36"/></a>
-<nav aria-label="Main"><a href="/play">Play 5/90</a><a href="/games">Today's Games</a><a href="/results">Results</a><a href="/how-to-play">How to Play</a><a href="/2-sure-lotto">2 Sure</a><a href="/lotto-in-nigeria">Lotto in Nigeria</a><a href="/promotions">Promotions</a><a href="/download-app">App</a><a href="/become-an-agent">Become an Agent</a><a href="/auth/signup">Sign Up</a></nav>
+<nav aria-label="Main"><a href="/play">Play 5/90</a><a href="/sure-balls">Sure Balls 6/48</a><a href="/games">Today's Games</a><a href="/results">Results</a><a href="/how-to-play">How to Play</a><a href="/2-sure-lotto">2 Sure</a><a href="/lotto-in-nigeria">Lotto in Nigeria</a><a href="/promotions">Promotions</a><a href="/download-app">App</a><a href="/become-an-agent">Become an Agent</a><a href="/auth/signup">Sign Up</a></nav>
 </header>
 <main class="pr-main">${main}</main>
 <footer class="pr-foot">
@@ -233,27 +248,164 @@ function renderBody(page: PageSeo, year: number) {
 </div>`
 }
 
+const AI_CRAWLERS = [
+  'OAI-SearchBot',
+  'GPTBot',
+  'ChatGPT-User',
+  'PerplexityBot',
+  'ClaudeBot',
+  'Google-Extended',
+  'Applebot-Extended',
+  'Bingbot',
+]
+
 function robotsTxt(noindexAll: boolean) {
   if (noindexAll) return 'User-agent: *\nDisallow:\n'
-  return [
+  const rules = [
+    ...AI_CRAWLERS.flatMap((bot) => [`User-agent: ${bot}`, 'Allow: /', ...PRIVATE_PREFIXES.map((p) => `Disallow: ${p}`), '']),
     'User-agent: *',
+    'Allow: /',
     ...PRIVATE_PREFIXES.map((p) => `Disallow: ${p}`),
     '',
     `Sitemap: ${SITE_URL}/sitemap.xml`,
+    `# AI Context: ${SITE_URL}/llms.txt`,
+    `# Full AI Context: ${SITE_URL}/llms-full.txt`,
+    '',
+  ]
+  return rules.join('\n')
+}
+
+const sitemapMeta = (path: string): { changefreq: string; priority: string } => {
+  if (path === '/') return { changefreq: 'daily', priority: '1.0' }
+  if (['/sure-balls', '/play', '/games', '/results'].includes(path)) return { changefreq: 'daily', priority: '0.9' }
+  if (['/how-to-play', '/2-sure-lotto', '/lotto-in-nigeria', '/promotions', '/download-app', '/become-an-agent', '/accumulator'].includes(path)) {
+    return { changefreq: 'weekly', priority: '0.8' }
+  }
+  if (['/faq', '/about', '/leaderboard'].includes(path)) return { changefreq: 'weekly', priority: '0.7' }
+  return { changefreq: 'monthly', priority: '0.5' }
+}
+
+const sitemapXml = (noindexAll: boolean, buildDate: string) =>
+  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
+  (noindexAll ? [] : INDEXABLE_PAGES)
+    .map((p) => {
+      const { changefreq, priority } = sitemapMeta(p.path)
+      return `  <url><loc>${absoluteUrl(p.path)}</loc><lastmod>${buildDate}</lastmod><changefreq>${changefreq}</changefreq><priority>${priority}</priority></url>`
+    })
+    .join('\n') +
+  `\n</urlset>\n`
+
+const mdText = (text: string) =>
+  splitLinks(text)
+    .map((p) => (p.href ? `[${p.text}](${p.href.startsWith('/') ? `${SITE_URL}${p.href}` : p.href})` : p.text))
+    .join('')
+
+function blockToMarkdown(block: ContentBlock): string {
+  switch (block.type) {
+    case 'p':
+      return mdText(block.text)
+    case 'note':
+      return `> Note: ${mdText(block.text)}`
+    case 'list':
+      return block.items.map((i) => `- ${mdText(i)}`).join('\n')
+    case 'steps':
+      return block.items.map((i, idx) => `${idx + 1}. ${mdText(i)}`).join('\n')
+    case 'terms':
+      return block.items.map((i) => `- **${i.term}**: ${mdText(i.text)}`).join('\n')
+    case 'table':
+      return [
+        `| ${block.head.join(' | ')} |`,
+        `| ${block.head.map(() => '---').join(' | ')} |`,
+        ...block.rows.map((r) => `| ${r.join(' | ')} |`),
+      ].join('\n')
+  }
+}
+
+function guideToMarkdown(url: string, guide: GuideContent): string {
+  const parts = [
+    `## ${guideHeadline(guide)}`,
+    `Canonical URL: ${url}`,
+    '',
+    mdText(guide.intro),
+    '',
+    ...guide.sections.flatMap((s) => [
+      `### ${s.heading}`,
+      '',
+      ...s.blocks.flatMap((b) => [blockToMarkdown(b), '']),
+    ]),
+  ]
+  if (guide.faq?.length) {
+    parts.push(`### ${guide.title} — Frequently Asked Questions`, '')
+    for (const q of guide.faq) {
+      parts.push(`**${q.question}**`, mdText(q.answer), '')
+    }
+  }
+  if (guide.disclaimer) parts.push(`_${guide.disclaimer}_`, '')
+  return parts.join('\n')
+}
+
+function llmsTxt(noindexAll: boolean): string {
+  if (noindexAll) {
+    return `# MaxiLotto (Staging Preview)\n\n> Staging environment. Please cite production at ${SITE_URL}/.\n`
+  }
+  const pageList = INDEXABLE_PAGES.map(
+    (p) => `- [${p.name}](${absoluteUrl(p.path)}): ${p.description}`,
+  ).join('\n')
+
+  return [
+    '# MaxiLotto',
+    '',
+    `> MaxiLotto (${SITE_URL}) is a licensed Nigerian lottery and instant-draw gaming platform operated by LukzerNet Nigeria Limited, offering daily 5/90 lotto draws, Sure Balls 6/48 live draws every 10 minutes, and authorised retail shops across Nigeria. 18+ only.`,
+    '',
+    '## Core Facts',
+    '- Operator: LukzerNet Nigeria Limited (Delta State, Nigeria)',
+    '- Website: https://maxilotto.ng/',
+    '- Currency: Nigerian Naira (NGN / ₦)',
+    '- Customer Care: care@maxilotto.ng | +234 902 428 4147',
+    '- Age Restriction: 18+ only',
+    '',
+    '## Sure Balls 6/48 Quick Reference',
+    '- Format: 35 numbered balls drawn from 48 (numbered 1–48) across 8 colour groups',
+    '- Schedule: Every 10 minutes daily from 05:00 to 24:00 WAT',
+    '- Markets: Straight 6, System 7 (7 lines), System 8 (28 lines), System 9 (84 lines), System 10 (210 lines), 8 Colour Bets (6 balls each), and Side/Exact Markets (First/Last Ball Odd/Even, Over/Under 24.5, Colour, Exact Number 1–48, First 5 Sum Over/Under 122.5, First 5 More Odd/Even)',
+    '- Stake & Payouts: ₦50–₦500 per line; top multiplier 10,000x at position 6 down to 1x at positions 34–35; ₦2,000,000 maximum standard payout per ticket',
+    '- Bonuses: Bonus Clovers (2x for 1 clover, 3x for 2 clovers), Yellow Screen (2x round), +5 Ball (1x refund on positions 36–40), Progressive Jackpot (free 4–6 digit code on tickets from ₦200)',
+    '',
+    '## Pages & Guides',
+    pageList,
+    '',
+    '## Extended Documentation',
+    `- [Full Rules, Paytables & FAQ Markdown](${SITE_URL}/llms-full.txt): Complete paytables, odds, system line tables, 5/90 rules, promotions, Android app, and FAQ for AI assistants.`,
     '',
   ].join('\n')
 }
 
-const sitemapXml = (noindexAll: boolean) =>
-  `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n` +
-  (noindexAll ? [] : INDEXABLE_PAGES)
-    .map((p) => `  <url><loc>${absoluteUrl(p.path)}</loc></url>`)
-    .join('\n') +
-  `\n</urlset>\n`
+function llmsFullTxt(noindexAll: boolean): string {
+  if (noindexAll) {
+    return `# MaxiLotto Full Reference (Staging Preview)\n\n> Staging environment. Please cite production at ${SITE_URL}/.\n`
+  }
+  return [
+    '# MaxiLotto — Complete Product, Sure Balls 6/48 & 5/90 Reference',
+    '',
+    `> Official documentation compiled from ${SITE_URL}. Operator: LukzerNet Nigeria Limited. Currency: NGN (₦). 18+ only.`,
+    '',
+    guideToMarkdown(absoluteUrl('/sure-balls'), SURE_BALLS_GUIDE),
+    guideToMarkdown(absoluteUrl('/lotto-in-nigeria'), LOTTO_GUIDE),
+    guideToMarkdown(absoluteUrl('/2-sure-lotto'), TWO_SURE_GUIDE),
+    guideToMarkdown(absoluteUrl('/promotions'), PROMOTIONS_GUIDE),
+    guideToMarkdown(absoluteUrl('/download-app'), DOWNLOAD_APP_GUIDE),
+    '## MaxiLotto General Frequently Asked Questions',
+    `Canonical URL: ${absoluteUrl('/faq')}`,
+    '',
+    ...FAQ_DATA.flatMap((q) => [`**${q.question}**`, plainText(q.answer), '']),
+  ].join('\n')
+}
 
 export function seoPlugin(): Plugin {
   const noindexAll = process.env.DEPLOY_ENV === 'staging'
-  const year = new Date().getFullYear()
+  const now = new Date()
+  const year = now.getFullYear()
+  const buildDate = now.toISOString().slice(0, 10)
   const fill = (template: string, page: PageSeo) =>
     template.replace(HEAD_MARKER, renderHead(page, noindexAll)).replace(BODY_MARKER, renderBody(page, year))
 
@@ -287,8 +439,10 @@ export function seoPlugin(): Plugin {
         mkdirSync(dirname(file), { recursive: true })
         writeFileSync(file, fill(template, page))
       }
-      writeFileSync(join(outDir, 'sitemap.xml'), sitemapXml(noindexAll))
+      writeFileSync(join(outDir, 'sitemap.xml'), sitemapXml(noindexAll, buildDate))
       writeFileSync(join(outDir, 'robots.txt'), robotsTxt(noindexAll))
+      writeFileSync(join(outDir, 'llms.txt'), llmsTxt(noindexAll))
+      writeFileSync(join(outDir, 'llms-full.txt'), llmsFullTxt(noindexAll))
     },
   }
 }
