@@ -1,5 +1,6 @@
-import { Flame, Info, Snowflake, Trophy, Users } from 'lucide-react';
+import { Flame, Info, Snowflake, Sparkles, Trophy, Users } from 'lucide-react';
 import { getSureballColour, type SureballSocialProofDto } from '@/services/SureballService';
+import { formatCurrency, maskPublicName } from '@/lib/utils';
 
 interface SureballSocialProofBarProps {
 	data?: SureballSocialProofDto;
@@ -22,20 +23,29 @@ export function SureballSocialProofBar({
 
 	return (
 		<div className="space-y-3">
-			{/* Live Wins Ticker */}
-			<div className="rounded-xl bg-black/35 border border-emerald-400/30 px-3 py-2 text-white flex items-center gap-3 overflow-hidden">
-				<span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-emerald-300 shrink-0">
+			{/* Dramatic Live Wins Ticker */}
+			<div className="rounded-2xl bg-gradient-to-r from-[#1A0938] via-[#0B2D39] to-[#1A0938] border border-amber-400/40 px-3.5 py-2.5 text-white flex items-center gap-3 overflow-hidden shadow-lg shadow-black/25">
+				<span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-400 text-slate-950 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider shrink-0 shadow">
+					<span className="w-1.5 h-1.5 rounded-full bg-slate-950 animate-ping" />
 					<Trophy className="w-3 h-3" /> Live Wins
 				</span>
 				<div className="flex-1 overflow-x-auto no-scrollbar">
 					{data.recentWins.length > 0 ? (
-						<div className="flex items-center gap-4 whitespace-nowrap text-xs">
+						<div className="flex items-center gap-3 whitespace-nowrap text-xs">
 							{data.recentWins.map((win, idx) => (
-								<div key={`${win.roundCode}-${idx}`} className="inline-flex items-center gap-1.5">
-									<span className="font-bold text-white">{win.displayName}</span>
-									<span className="text-slate-300">won</span>
-									<span className="font-black text-amber-300">
-										₦{win.amount.toLocaleString('en-NG')}
+								<div
+									key={`${win.roundCode}-${idx}`}
+									className={`inline-flex items-center gap-1.5 rounded-xl px-2.5 py-1 border ${
+										win.isJackpot
+											? 'bg-amber-400/20 border-amber-400/60'
+											: 'bg-black/35 border-white/10'
+									}`}
+								>
+									<Sparkles className="w-3 h-3 text-amber-300 shrink-0" />
+									<span className="font-extrabold text-white">{maskPublicName(win.displayName)}</span>
+									<span className="text-slate-300">cashed</span>
+									<span className="font-black text-amber-300 tabular-nums">
+										{formatCurrency(win.amount)}
 									</span>
 									{win.roundNumber > 0 && (
 										<span className="text-[10px] rounded bg-white/10 px-1.5 py-0.5 text-cyan-200 font-mono">
@@ -46,9 +56,6 @@ export function SureballSocialProofBar({
 										<span className="text-[10px] rounded bg-amber-400 text-slate-950 font-black px-1.5 py-0.5">
 											JACKPOT
 										</span>
-									)}
-									{idx < data.recentWins.length - 1 && (
-										<span className="text-white/25 pl-2">•</span>
 									)}
 								</div>
 							))}

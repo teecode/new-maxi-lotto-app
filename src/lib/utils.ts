@@ -157,6 +157,41 @@ export const maskUsername = (username?: string): string => {
 
 export const maskUsernameIfPhoneNumber = maskUsername;
 
+/**
+ * Partially masks any customer display name, full name, username or phone number
+ * for public winner boards while keeping initials (e.g. "C. O.") readable.
+ */
+export const maskPublicName = (raw?: string): string => {
+	if (!raw) return 'Pl***er';
+	const trimmed = raw.trim();
+	if (!trimmed) return 'Pl***er';
+
+	// Preserve already-masked strings or 1-letter initials like "C. O."
+	if (/^([A-Za-z]\.\s*){1,3}$/.test(trimmed)) {
+		return trimmed.replace(/\s+/g, ' ');
+	}
+
+	const digitsOnly = trimmed.replace(/\D/g, '');
+	const isPhone =
+		digitsOnly.length >= 10 &&
+		digitsOnly.length <= 14 &&
+		(trimmed.startsWith('+') || /^\d+$/.test(trimmed) || trimmed.startsWith('0') || trimmed.startsWith('234'));
+	if (isPhone) {
+		return `${trimmed.slice(0, 3)}****${trimmed.slice(-4)}`;
+	}
+
+	const parts = trimmed.split(/\s+/).filter(Boolean);
+	return parts
+		.map((part) => {
+			if (part.includes('*')) return part;
+			if (/^[A-Za-z]\.?$/.test(part)) return part;
+			if (part.length <= 2) return `${part[0]}*`;
+			if (part.length <= 4) return `${part.slice(0, 2)}**`;
+			return `${part.slice(0, 2)}***${part.slice(-1)}`;
+		})
+		.join(' ');
+};
+
 /** Returns YYYY-MM-DD in Nigeria time (Africa/Lagos, UTC+1) to avoid UTC midnight drift. */
 export const getLagosDateKey = (input: Date | string = new Date()): string => {
 	const date = typeof input === 'string' ? new Date(input) : input;

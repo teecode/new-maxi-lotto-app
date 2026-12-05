@@ -294,46 +294,47 @@ export const SURE_BALLS_GUIDE: GuideContent = {
   disclaimer: SURE_BALLS_DISCLAIMER,
 }
 
-/** Modular Learning Hub Sub-Pages */
+/** Modular Learning Hub Sub-Pages (step-wise with non-overlapping FAQs) */
 export const SURE_BALLS_OVERVIEW_GUIDE: GuideContent = {
-  title: 'Sure Balls 6/48 — Overview & How to Play',
-  subtitle: 'Live fast-draw rules, draw schedule and provably fair randomness every 10 minutes',
+  title: 'Step 1.1 · Sure Balls 6/48 Basics & How to Play',
+  subtitle: 'How 35 of 48 balls are drawn every 10 minutes, placing your first ticket and verifying results',
   toc: true,
-  intro: SURE_BALLS_GUIDE.intro,
+  intro:
+    'Welcome to Lesson 1 of Sure Balls 6/48. Here you learn the core format, the 10-minute daily schedule (05:00–24:00 WAT), and the exact 6 steps from picking numbers to checking verifiable draw results.',
   sections: [SECTION_WHAT_IS, SECTION_HOW_TO_PLAY, SECTION_FAIR_PLAY],
-  faq: SURE_BALLS_FAQ.slice(0, 3),
+  faq: [SURE_BALLS_FAQ[0], SURE_BALLS_FAQ[1], SURE_BALLS_FAQ[7]],
   disclaimer: SURE_BALLS_DISCLAIMER,
 }
 
 export const SURE_BALLS_PAYTABLE_GUIDE: GuideContent = {
-  title: 'Sure Balls Paytable & System Bets (7–10)',
-  subtitle: 'Full 30-position multipliers (10,000x down to 1x) and System 7–10 multi-line combinations',
+  title: 'Step 1.2 · Paytable & System Bets (7–10)',
+  subtitle: 'Full 30-position multipliers (10,000x down to 1x) and multi-line System 7–10 combinations',
   toc: true,
   intro:
-    'Understand how Sure Balls position multipliers reward earlier hits from ball #6 to ball #35, and how System 7, System 8, System 9 and System 10 expand your combinations on a single ticket.',
+    'Lesson 2 breaks down how your 6th matching ball determines your multiplier (positions 6 to 35) and how picking 7 to 10 balls automatically creates multiple 6-ball combinations on one ticket.',
   sections: [SECTION_SYSTEM_BETS, SECTION_PAYTABLE],
-  faq: SURE_BALLS_FAQ.slice(2, 4),
+  faq: [SURE_BALLS_FAQ[2], SURE_BALLS_FAQ[3]],
   disclaimer: SURE_BALLS_DISCLAIMER,
 }
 
 export const SURE_BALLS_MARKETS_GUIDE: GuideContent = {
-  title: 'Sure Balls 8 Colours & Side Markets',
-  subtitle: 'Back fixed 6-ball Colour groups, First/35th Ball predictions, sums and exact ball numbers',
+  title: 'Step 1.3 · 8 Colours & Side Markets',
+  subtitle: 'Fixed 6-ball Colour groups, First/35th Ball predictions, sums and exact ball numbers',
   toc: true,
   intro:
-    'Beyond Straight 6 and System picks, Sure Balls lets you bet on 8 repeating 6-ball Colour groups as well as fast Odd/Even, Over/Under, Sum and Exact Ball side markets.',
+    'Lesson 3 covers fast alternative ways to play Sure Balls beyond Straight 6 picks — including 8 repeating 6-ball Colour sets and instant First/Last Ball & Sum side markets.',
   sections: [SECTION_COLOURS_AND_SIDE],
-  faq: SURE_BALLS_FAQ.slice(6, 8),
+  faq: [SURE_BALLS_FAQ[6]],
   disclaimer: SURE_BALLS_DISCLAIMER,
 }
 
 export const SURE_BALLS_BONUSES_GUIDE: GuideContent = {
-  title: 'Sure Balls Bonuses, Daily Free Shot & Jackpot',
+  title: 'Step 1.4 · Clovers, Yellow Screen & Jackpot',
   subtitle: 'How Bonus Clovers (up to 3x), Yellow Screen (2x), +5 Ball saver and Progressive Jackpot work',
   toc: true,
   intro:
-    'Discover every built-in Sure Balls booster: random Bonus Clovers on positions 6–35, Yellow Screen 2x golden draws, +5 Ball stake-back saves, your Daily Free 6/48 Shot, and Progressive Jackpot tickets.',
+    'Lesson 4 explains the built-in Sure Balls boosters that can multiply your winnings or save late-landing lines: Bonus Clovers, Yellow Screen 2x golden draws, +5 Ball refunds, Daily Free 6/48 Shot and the Progressive Jackpot.',
   sections: [SECTION_BONUSES, SECTION_DAILY_FREE_SHOT],
-  faq: SURE_BALLS_FAQ.slice(4, 7),
+  faq: [SURE_BALLS_FAQ[4], SURE_BALLS_FAQ[5]],
   disclaimer: SURE_BALLS_DISCLAIMER,
 }

@@ -5,6 +5,7 @@ export interface LearningSubtopic {
 
 export interface LearningTopic {
   path: string
+  stepNumber: string
   title: string
   summary: string
   badge?: string
@@ -14,6 +15,7 @@ export interface LearningTopic {
 
 export interface LearningCategory {
   id: string
+  stepLabel: string
   title: string
   badge?: string
   description: string
@@ -23,50 +25,19 @@ export interface LearningCategory {
 
 export const LEARNING_CATEGORIES: LearningCategory[] = [
   {
-    id: 'getting-started',
-    title: 'Getting Started',
-    description: 'New to MaxiLotto? Start here with Nigerian lotto basics and top questions.',
-    defaultOpen: true,
-    topics: [
-      {
-        path: '/learn',
-        title: 'Learning Hub Overview',
-        summary: 'Browse all MaxiLotto game guides, rules, payout tables and tutorials by topic.',
-        playProduct: 'sureballs',
-      },
-      {
-        path: '/lotto-in-nigeria',
-        title: 'Lotto in Nigeria Guide',
-        summary: 'Plain-English guide to Nigerian 5/90 terms, results and online vs shop play.',
-        playProduct: '590',
-        subtopics: [
-          { id: 'what-is-5-90-lotto', title: 'What is 5/90 lotto?' },
-          { id: 'one-game-many-brands', title: 'One game, many brands' },
-          { id: 'lotto-shop-or-online', title: 'Shop vs online play' },
-          { id: 'lotto-bet-types', title: '2 Sure, NAP, Perm & Banker' },
-          { id: 'lotto-results', title: 'Checking lotto results' },
-        ],
-      },
-      {
-        path: '/faq',
-        title: 'Maxi Ask (FAQ)',
-        summary: 'Quick answers on funding, tickets, Double Chance, KYC and withdrawals.',
-        playProduct: '590',
-      },
-    ],
-  },
-  {
     id: 'sure-balls',
-    title: 'Sure Balls 6/48',
-    badge: 'Live 6/48',
-    description: 'Complete modular guides for our 10-minute live 35/48 fast-draw game.',
+    stepLabel: 'Path 1',
+    title: 'Step 1 · Sure Balls 6/48',
+    badge: 'Live 10m',
+    description: 'Start from the basics and work step-by-step through payouts, colours, side markets and jackpots.',
     defaultOpen: true,
     topics: [
       {
         path: '/learn/sure-balls',
-        title: 'Overview & How to Play 6/48',
+        stepNumber: '1.1',
+        title: 'Basics & How to Play 6/48',
         badge: 'Start',
-        summary: '35 balls drawn from 48 every 10 minutes — step-by-step betting & drand verification.',
+        summary: 'How 35 of 48 balls are drawn every 10 minutes, placing your first ticket and checking drand results.',
         playProduct: 'sureballs',
         subtopics: [
           { id: 'what-is-sure-balls', title: 'What is Sure Balls 6/48?' },
@@ -76,8 +47,9 @@ export const LEARNING_CATEGORIES: LearningCategory[] = [
       },
       {
         path: '/learn/sure-balls/paytable-and-systems',
+        stepNumber: '1.2',
         title: 'Paytable & System Bets (7–10)',
-        summary: 'Full 30-position multipliers (10,000x to 1x) and System 7–10 line combinations.',
+        summary: 'All 30 draw position multipliers (10,000x down to 1x) and System 7–10 combination tables.',
         playProduct: 'sureballs',
         subtopics: [
           { id: 'system-bets', title: 'System 7, 8, 9 & 10 tables' },
@@ -86,8 +58,9 @@ export const LEARNING_CATEGORIES: LearningCategory[] = [
       },
       {
         path: '/learn/sure-balls/markets-and-colours',
+        stepNumber: '1.3',
         title: '8 Colours & Side Markets',
-        summary: 'Fixed 6-ball Colour groups, Odd/Even, Over/Under, Sums & Exact Ball picks.',
+        summary: 'Fixed 6-ball Colour sets, First/Last Ball Odd/Even, Over/Under, Sums and Exact Ball numbers.',
         playProduct: 'sureballs',
         subtopics: [
           { id: 'colours-and-side-bets', title: '8 Colours & Side markets' },
@@ -95,9 +68,10 @@ export const LEARNING_CATEGORIES: LearningCategory[] = [
       },
       {
         path: '/learn/sure-balls/bonuses-and-jackpot',
+        stepNumber: '1.4',
         title: 'Clovers, Yellow Screen & Jackpot',
-        badge: 'Bonus',
-        summary: 'Bonus Clovers (2x/3x), Yellow Screen (2x), +5 Ball saver, Jackpot & Daily Free Shot.',
+        badge: 'Bonuses',
+        summary: 'Bonus Clovers (2x/3x), Yellow Screen (2x), +5 Ball 1x saver, Progressive Jackpot & Daily Free Shot.',
         playProduct: 'sureballs',
         subtopics: [
           { id: 'bonus-clovers', title: 'Bonus Clovers (2x / 3x)' },
@@ -111,34 +85,48 @@ export const LEARNING_CATEGORIES: LearningCategory[] = [
   },
   {
     id: 'classic-590',
-    title: 'Classic 5/90 Lotto',
-    description: 'Rules, payout examples, Perm calculator and odds for daily 5/90 draws.',
+    stepLabel: 'Path 2',
+    title: 'Step 2 · Classic 5/90 Lotto',
+    description: 'Understand Nigerian 5/90 terms, then review official odds and strategy for 2 Sure, Perm and Banker.',
     defaultOpen: true,
     topics: [
       {
+        path: '/lotto-in-nigeria',
+        stepNumber: '2.1',
+        title: '5/90 Basics & Shop vs Online',
+        summary: 'How Nigerian 5/90 works, common lotto shop terms, and what changes when you play on MaxiLotto.',
+        playProduct: '590',
+        subtopics: [
+          { id: 'what-is-5-90-lotto', title: 'What is 5/90 lotto?' },
+          { id: 'lotto-shop-or-online', title: 'Shop vs online comparison' },
+          { id: 'lotto-bet-types', title: 'Bet names glossary' },
+          { id: 'lotto-results', title: 'Checking results & fair play' },
+        ],
+      },
+      {
         path: '/how-to-play',
-        title: 'Maxi Drive — Rules, Single Bets & Odds',
-        summary: 'Single Bets, Directs, Perm, Double Chance and Accumulator rules with visual examples.',
+        stepNumber: '2.2',
+        title: 'Maxi Drive: Official Odds & Rules',
+        summary: 'Step-by-step 5/90 ticket guide, Normal vs Machine, Double Chance, Direct odds & Accumulators.',
         playProduct: '590',
         subtopics: [
           { id: 'get-started', title: '7 Easy Steps' },
-          { id: 'single-bet', title: 'Single Bets' },
+          { id: 'single-bet', title: 'Single vs Accumulator bets' },
+          { id: 'odds-and-payouts', title: 'Official Direct Odds' },
           { id: 'double-chance', title: 'Double Chance' },
-          { id: 'odds-and-payouts', title: 'Official Odds Table' },
           { id: 'accumulator-rules', title: 'Accumulator Blocking Rules' },
         ],
       },
       {
         path: '/2-sure-lotto',
-        title: '2 Sure (NAP 2), Perm & Banker',
-        summary: 'How 2 Sure works at 240x odds, plus interactive Perm 2 calculator & Banker.',
+        stepNumber: '2.3',
+        title: '2 Sure, Perm 2 & Banker Strategy',
+        summary: 'Deep dive into 2 Sure (240x), interactive Perm 2 line calculator, Banker pairs and true probabilities.',
         playProduct: '590',
         subtopics: [
-          { id: 'what-is-2-sure', title: 'What is 2 Sure?' },
-          { id: 'how-to-play-2-sure', title: 'How to play 2 Sure' },
-          { id: 'perm-2', title: 'Perm 2 & Calculator' },
-          { id: 'banker', title: 'Banker bets' },
-          { id: 'machine-and-double-chance', title: 'Machine & Double Chance' },
+          { id: 'what-is-2-sure', title: 'How 2 Sure works' },
+          { id: 'perm-2', title: 'Perm 2 line table & calculator' },
+          { id: 'banker', title: 'Banker pairings' },
           { id: 'chances', title: 'Real probabilities' },
         ],
       },
@@ -146,14 +134,16 @@ export const LEARNING_CATEGORIES: LearningCategory[] = [
   },
   {
     id: 'wallets-and-safety',
-    title: 'Bonuses, App & Safety',
-    description: 'Deposit promotions, Android APK installation, withdrawals and safe play.',
+    stepLabel: 'Path 3',
+    title: 'Step 3 · Wallets, Promos & Help',
+    description: 'Bonuses, bank withdrawals, Android app installation, responsible gaming and FAQs.',
     defaultOpen: false,
     topics: [
       {
         path: '/promotions',
+        stepNumber: '3.1',
         title: 'Deposit Bonuses & Referrals',
-        summary: 'First deposit offer, subsequent bonuses, Ambassador & Agent commission.',
+        summary: 'First deposit offer, subsequent bonuses, Ambassador & Shop Agent commissions.',
         subtopics: [
           { id: 'deposit-bonus', title: 'Deposit bonus tiers' },
           { id: 'ambassador', title: 'Ambassador referrals' },
@@ -161,8 +151,15 @@ export const LEARNING_CATEGORIES: LearningCategory[] = [
         ],
       },
       {
+        path: '/withdrawal-policy',
+        stepNumber: '3.2',
+        title: 'Withdrawals & KYC Policy',
+        summary: 'Bank transfer timelines, KYC verification documents and withdrawal limits.',
+      },
+      {
         path: '/download-app',
-        title: 'Download Android App',
+        stepNumber: '3.3',
+        title: 'Download Android App (APK)',
         summary: 'Install the official MaxiLotto Android APK safely from maxilotto.ng.',
         subtopics: [
           { id: 'what-you-can-do', title: 'App features' },
@@ -170,14 +167,17 @@ export const LEARNING_CATEGORIES: LearningCategory[] = [
         ],
       },
       {
-        path: '/withdrawal-policy',
-        title: 'Withdrawal & KYC Policy',
-        summary: 'How wallet withdrawals, identity checks and processing times work.',
+        path: '/responsible-gambling',
+        stepNumber: '3.4',
+        title: 'Responsible Gaming (18+)',
+        summary: 'Play safely with budgets, self-exclusion limits and free support helplines.',
       },
       {
-        path: '/responsible-gambling',
-        title: 'Responsible Gaming (18+)',
-        summary: 'Play safely with budgets, self-limits and support resources.',
+        path: '/faq',
+        stepNumber: '3.5',
+        title: 'Maxi Ask (General FAQ)',
+        summary: 'Quick answers on funding, tickets, Double Chance, KYC and payouts.',
+        playProduct: '590',
       },
     ],
   },
@@ -193,19 +193,35 @@ export function findLearningContext(pathname: string): {
   currentTopic: LearningTopic | null
   prevTopic: LearningTopic | null
   nextTopic: LearningTopic | null
+  lessonIndex: number
+  categoryTotal: number
 } {
   const target = normalizeRoute(pathname)
   const ordered = LEARNING_CATEGORIES.flatMap((cat) =>
-    cat.topics.map((topic) => ({ cat, topic })),
+    cat.topics.map((topic, idx) => ({
+      cat,
+      topic,
+      lessonIndex: idx + 1,
+      categoryTotal: cat.topics.length,
+    })),
   )
   const index = ordered.findIndex(({ topic }) => normalizeRoute(topic.path) === target)
   if (index === -1) {
-    return { currentCategory: null, currentTopic: null, prevTopic: null, nextTopic: null }
+    return {
+      currentCategory: null,
+      currentTopic: null,
+      prevTopic: null,
+      nextTopic: null,
+      lessonIndex: 0,
+      categoryTotal: 0,
+    }
   }
   return {
     currentCategory: ordered[index].cat,
     currentTopic: ordered[index].topic,
     prevTopic: index > 0 ? ordered[index - 1].topic : null,
     nextTopic: index < ordered.length - 1 ? ordered[index + 1].topic : null,
+    lessonIndex: ordered[index].lessonIndex,
+    categoryTotal: ordered[index].categoryTotal,
   }
 }

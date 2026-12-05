@@ -6,6 +6,7 @@ import {DownloadIcon, Share2, Loader2} from "lucide-react";
 import { formatCurrency } from "@/lib/utils.ts";
 import { fullDateTimeFormat } from "@/lib/game-time";
 import {TicketBall, TicketHitLegend} from "@/components/tickets/ticket-ball.tsx";
+import { extractSureballRoundNumber, isSureballTicket, SureballTicketView } from "@/components/tickets/SureballTicketView.tsx";
 import {drawnBalls, hitKind} from "@/lib/ticketHits";
 import {Badge} from "@/components/ui/badge.tsx";
 import {useRef, useCallback, useState} from "react";
@@ -26,11 +27,8 @@ function RouteComponent() {
   const [downloading, setDownloading] = useState(false);
 
   const isAccumulator = ticket.ticketType === 2;
-  const isSureBalls = Boolean(
-    ticket.sureballRoundCode ||
-    ticket.sureballJackpotCode ||
-    ticket.game?.name?.toUpperCase().includes('SURE BALL')
-  );
+  const isSureBalls = isSureballTicket(ticket);
+  const sureballRoundNumber = isSureBalls ? extractSureballRoundNumber(ticket) : null;
   const totalOdds = isAccumulator 
     ? ticket.betslips.reduce((acc, slip) => acc * (slip.betType.winFactor || 1), 1)
     : 0;
@@ -76,7 +74,9 @@ function RouteComponent() {
     const statusEmoji = ticket.status.name === 'Won' ? '🏆' : ticket.status.name === 'Lost' ? '❌' : '⏳';
     const shareText = [
       `${statusEmoji} MaxiLotto Ticket #${ticket.id}`,
-      `🎮 Game: ${ticket.game.name}`,
+      `🎮 Game: ${ticket.game.name}${isSureBalls && sureballRoundNumber ? ` (Round #${String(sureballRoundNumber).padStart(3, '0')})` : ''}`,
+      ...(isSureBalls && ticket.sureballRoundCode ? [`🔢 Round Code: ${ticket.sureballRoundCode}`] : []),
+      ...(isSureBalls && ticket.sureballJackpotCode ? [`🏆 Jackpot Code: ${ticket.sureballJackpotCode}`] : []),
       `💰 Stake: ${formatCurrency(ticket.amount)}`,
       ticket.status.name === 'Won' 
         ? `🏆 Won: ${formatCurrency(ticket.wonAmount)}` 
@@ -123,6 +123,10 @@ function RouteComponent() {
           
           <div ref={ticketCardRef}>
           <Card className="bg-white border-0 shadow-xl overflow-hidden rounded-2xl">
+            {isSureBalls ? (
+              <SureballTicketView ticket={ticket} />
+            ) : (
+            <>
             {/* Header */}
             <CardHeader className="p-0 border-b border-gray-100">
               <div className="bg-[#0A4B7F] w-full p-6 text-white text-center relative overflow-hidden">
@@ -284,6 +288,8 @@ function RouteComponent() {
               </div>
 
             </CardContent>
+            </>
+            )}
 
             <CardFooter className="bg-gray-50 p-6 flex flex-col gap-4 border-t border-gray-100">
               <div className="flex justify-between gap-4 w-full">

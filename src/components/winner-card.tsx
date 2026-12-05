@@ -1,8 +1,9 @@
 import { Separator } from "@/components/ui/separator";
-import { formattedDate, maskUsernameIfPhoneNumber } from "@/lib/utils";
+import { formattedDate, formatCurrency, maskPublicName } from "@/lib/utils";
 import type { WinnerTicket } from "@/types/game";
-import { Image } from "@unpic/react";
+import { Award, ShieldCheck, Star } from "lucide-react";
 import { useState } from "react";
+import { getRankColor } from "@/lib/ranks";
 
 interface WinnerCardProps {
   ticket: WinnerTicket
@@ -10,9 +11,7 @@ interface WinnerCardProps {
 const WinnerCard = ({ ticket }: WinnerCardProps) => {
 
   const [tilt, setTilt] = useState({ x: 0, y: 0 });
-
-  // Adjust the threshold value to control the tilt effect
-  const threshold = 12;
+  const threshold = 10;
 
   const handleMove = (e: React.MouseEvent) => {
     const { left, top, width, height } = e.currentTarget.getBoundingClientRect();
@@ -22,37 +21,44 @@ const WinnerCard = ({ ticket }: WinnerCardProps) => {
   };
 
   return (
-    <div className="rounded-xl shadow-xl overflow-hidden transition-transform duration-200 ease-out cursor-pointer w-full bg-accent-2-900"
+    <div
+      className="rounded-2xl border border-slate-200 bg-white shadow-lg overflow-hidden transition-transform duration-200 ease-out cursor-pointer w-full"
       onMouseMove={handleMove}
       onMouseLeave={() => setTilt({ x: 0, y: 0 })}
       style={{ transform: `perspective(1000px) rotateX(${tilt.x}deg) rotateY(${tilt.y}deg)` }}
     >
-      <Image width={100} height={100} src="/64x64.png"
-        alt="City skyline" className="w-full h-25 object-cover"
-      />
-      <div className="text-center px-10">
-        <h3 className="mt-3 pt-3 mb-4 text-2xl font-bold text-background">
-          {ticket.game.name}
-        </h3>
-        <Separator />
-        <p className="text-xl font-semibold py-4 text-background ">
-          @{maskUsernameIfPhoneNumber(ticket?.username || ticket?.name)}
-        </p>
-        <Separator />
-        <div className="space-y-1 py-4 text-lg">
-          <p className="font-normal text-slate-400">
-            Draw took place on:
-          </p>
-
-          <p className="font-medium text-background">
-            {formattedDate(ticket.date)}
-          </p>
+      <div className="bg-gradient-to-r from-[#0A4B7F] via-[#0185B6] to-[#01B1A8] px-5 py-4 text-white flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2 min-w-0">
+          <Award className="w-5 h-5 text-amber-300 shrink-0" />
+          <h3 className="text-base font-black truncate">{ticket.game?.name || 'MaxiLotto Draw'}</h3>
         </div>
-
+        {ticket.rank && (
+          <span
+            className="inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-0.5 text-[11px] font-bold shrink-0"
+            style={{ color: getRankColor(ticket.rank) }}
+          >
+            <Star className="w-3 h-3" style={{ fill: getRankColor(ticket.rank), color: getRankColor(ticket.rank) }} />
+            {ticket.rank}
+          </span>
+        )}
       </div>
 
+      <div className="p-5 text-center space-y-3">
+        <p className="text-lg font-extrabold text-[#0A4B7F]">
+          {maskPublicName(ticket?.username || ticket?.name)}
+        </p>
+        <p className="text-2xl font-black text-emerald-600 tabular-nums">
+          {formatCurrency(ticket.wonAmount)}
+        </p>
+        <Separator />
+        <div className="flex items-center justify-between text-xs text-slate-500 pt-1">
+          <span className="inline-flex items-center gap-1 text-emerald-700 font-semibold">
+            <ShieldCheck className="w-3.5 h-3.5" /> Wallet Paid
+          </span>
+          <span>{formattedDate(ticket.date)}</span>
+        </div>
+      </div>
     </div>
-
   );
 };
 

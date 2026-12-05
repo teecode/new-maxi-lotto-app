@@ -21,6 +21,7 @@ import { SureballBroadcastCanvas } from '@/components/sureballs/SureballBroadcas
 import { SureballPlaySlip, type SureballSlipItem } from '@/components/sureballs/SureballPlaySlip';
 import { SureballSocialProofBar } from '@/components/sureballs/SureballSocialProofBar';
 import { SureballDailyFreeShotCard } from '@/components/sureballs/SureballDailyFreeShotCard';
+import { SureballRecentWinsDramatic } from '@/components/sureballs/SureballRecentWinsDramatic';
 import { SureballResultsExplorer } from '@/components/sureballs/SureballResultsExplorer';
 import {
 	useSureballFreeShotStatus,
@@ -441,6 +442,12 @@ function SureBallsPage() {
 						/>
 					</div>
 				</div>
+
+				{/* Dramatic Recent Wins Spotlight */}
+				<SureballRecentWinsDramatic
+					data={socialProof}
+					onScrollToSlip={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+				/>
 
 				{/* Bottom Section: Live & Past Results Explorer + My Tickets */}
 				<div id="results" className="bg-white rounded-2xl shadow-lg border border-slate-200 overflow-hidden scroll-mt-24">

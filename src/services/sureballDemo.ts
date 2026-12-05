@@ -311,9 +311,10 @@ export function buildDemoSocialProof() {
 		sampledRoundsCount: 50,
 		sampledTicketsCount: 120,
 		recentWins: [
-			{ roundCode: 'DEMO-062', roundNumber: 62, displayName: 'Demo player', amount: 50000, isJackpot: false, wonAt: nowIso },
-			{ roundCode: 'DEMO-061', roundNumber: 61, displayName: 'Demo player', amount: 15000, isJackpot: false, wonAt: nowIso },
-			{ roundCode: 'DEMO-060', roundNumber: 60, displayName: 'Demo player', amount: 28100, isJackpot: true, wonAt: nowIso },
+			{ roundCode: 'DEMO-062', roundNumber: 62, displayName: 'Chidi Okafor', amount: 125000, isJackpot: false, wonAt: nowIso },
+			{ roundCode: 'DEMO-061', roundNumber: 61, displayName: 'Adebayo Musa', amount: 42500, isJackpot: false, wonAt: nowIso },
+			{ roundCode: 'DEMO-060', roundNumber: 60, displayName: 'Ngozi Eze', amount: 284000, isJackpot: true, wonAt: nowIso },
+			{ roundCode: 'DEMO-059', roundNumber: 59, displayName: '08031234567', amount: 18000, isJackpot: false, wonAt: nowIso },
 		],
 		hotBalls: [
 			{ ball: 7, hitCount: 42, colourId: 7 },

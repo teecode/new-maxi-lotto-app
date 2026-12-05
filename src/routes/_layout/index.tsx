@@ -7,13 +7,11 @@ import { Skeleton } from '@/components/ui/skeleton'
 import GameCard from '@/components/game-card'
 import GameCardSkeleton from '@/components/game-card-skeleton'
 import LatestDrawTicket from '@/components/latest-draw-ticket'
-import { formatCurrency, getLagosDateKey, maskUsernameIfPhoneNumber } from '@/lib/utils'
+import { getLagosDateKey } from '@/lib/utils'
 import { isGameClosed } from '@/lib/game-time'
 import TodayGameSlider from '@/components/today-games-slider'
 import type { EmblaOptionsType } from 'embla-carousel'
-import { ArrowRight, CalendarClock, ChevronRight, Star, Trophy } from 'lucide-react'
-import { Image } from '@unpic/react'
-import { getRankColor } from '@/lib/ranks'
+import { ArrowRight, CalendarClock, ChevronRight } from 'lucide-react'
 import HeroCarousel from '@/components/hero-carousel'
 import BonusOffers from '@/components/bonus-offers'
 import TrustStrip from '@/components/landing/trust-strip'
@@ -21,6 +19,7 @@ import HowToPlayPreview from '@/components/landing/how-to-play-preview'
 import PartnerEarnSection from '@/components/landing/partner-earn-section'
 import AppDownloadBanner from '@/components/landing/app-download-banner'
 import SureballLandingSpotlight from '@/components/landing/sureball-landing-spotlight'
+import RecentWinnersSection from '@/components/landing/recent-winners-section'
 import { RichText } from '@/components/content/content-sections'
 import { HOME_ABOUT_HEADING, HOME_ABOUT_POINTS, HOME_ABOUT_TEXT } from '@/content/home'
 
@@ -193,84 +192,8 @@ function App() {
         </div>
       </section>
 
-      {/* === Recent Winners === */}
-      <section className="py-14 sm:py-18 bg-white">
-        <div className="container">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
-            <div>
-              <h2 className="text-2xl sm:text-3xl font-extrabold text-[#0A4B7F] tracking-tight">
-                Recent Winners
-              </h2>
-              <p className="text-sm text-slate-500 mt-1">
-                Real players winning daily — paid straight to their MaxiLotto wallets.
-              </p>
-            </div>
-            <div className="flex items-center gap-3">
-              <Link
-                to="/leaderboard"
-                className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-gradient-to-r from-amber-500 via-amber-600 to-yellow-500 hover:from-amber-600 hover:to-yellow-600 text-white font-bold text-xs sm:text-sm shadow-md hover:shadow-lg hover:scale-[1.02] transition-all duration-300"
-              >
-                <Trophy className="w-4 h-4 text-white fill-white" />
-                <span>View Leaderboard</span>
-                <ChevronRight className="w-4 h-4 text-white" />
-              </Link>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {winnersLoading ? (
-              Array.from({ length: 4 }).map((_, i) => (
-                <Skeleton key={i} className="h-20 w-full rounded-2xl bg-slate-100" />
-              ))
-            ) : (
-              latestWinner &&
-              latestWinner.map((winner, index: number) => (
-                <div
-                  key={winner.ticketId ?? index}
-                  className="group flex items-center gap-4 bg-slate-50/70 hover:bg-white rounded-2xl p-4 shadow-sm border border-slate-100 hover:shadow-md hover:border-[#0185B6]/25 transition-all duration-300"
-                >
-                  <div className="flex size-12 shrink-0 justify-center items-center rounded-full bg-gradient-to-br from-rose-500 to-pink-600 shadow-md shadow-rose-500/20">
-                    <Image src="/winner-trophy.png" alt="Winner Trophy" width={28} height={28} />
-                  </div>
-
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2">
-                      <h4 className="font-bold text-sm text-gray-900 truncate">
-                        @{maskUsernameIfPhoneNumber(winner.username || winner.name)}
-                      </h4>
-                      {winner.rank && (
-                        <span
-                          className="inline-flex items-center gap-1 text-xs font-bold px-2 py-0.5 rounded-full"
-                          style={{
-                            color: getRankColor(winner.rank),
-                            backgroundColor: `${getRankColor(winner.rank)}1A`,
-                          }}
-                        >
-                          <Star
-                            className="w-3 h-3"
-                            style={{ fill: getRankColor(winner.rank), color: getRankColor(winner.rank) }}
-                          />
-                          {winner.rank}
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-xs text-slate-500 truncate mt-0.5">
-                      {winner.game?.name || 'Lotto Game'}
-                    </p>
-                  </div>
-
-                  <div className="text-right shrink-0">
-                    <p className="font-extrabold text-base text-teal-600 tabular-nums">
-                      {formatCurrency(winner.wonAmount)}
-                    </p>
-                    <p className="text-xs text-slate-400">Won</p>
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-        </div>
-      </section>
+      {/* === Recent Winners (Redesigned) === */}
+      <RecentWinnersSection winners={latestWinner} isLoading={winnersLoading} />
 
       {/* === How to Play in 3 Steps & Interactive Bet Types Preview === */}
       <HowToPlayPreview />

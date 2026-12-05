@@ -49,6 +49,8 @@ interface PageProps {
   ticketStatusId?: number;
 }
 
+import { extractSureballRoundNumber, isSureballTicket } from './SureballTicketView';
+
 const mobileFields: CardField<GameTicket>[] = [
   {
     label: 'Date',
@@ -56,7 +58,11 @@ const mobileFields: CardField<GameTicket>[] = [
   },
   {
     label: 'Game',
-    value: (t) => t.game.name,
+    value: (t) => {
+      if (!isSureballTicket(t)) return t.game.name;
+      const rn = extractSureballRoundNumber(t);
+      return `${t.game.name}${rn ? ` #${String(rn).padStart(3, '0')}` : ''}${t.sureballJackpotCode ? ` · JP ${t.sureballJackpotCode}` : ''}`;
+    },
   },
   {
     label: 'Amount',

@@ -89,7 +89,24 @@ function TreeSidebarBody({
 				</span>
 			</div>
 
-			{/* Topic Filter Search */}
+			{/* Learning Hub Home Link + Filter Search */}
+			<Link
+				to="/learn"
+				onClick={onNavigate}
+				className={cn(
+					'flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs font-bold border transition',
+					currentNorm === '/learn'
+						? 'bg-[#0A4B7F] text-white border-[#0A4B7F] shadow-sm'
+						: 'bg-slate-50 text-[#0A4B7F] border-slate-200 hover:bg-slate-100',
+				)}
+			>
+				<span className="flex items-center gap-2">
+					<BookOpen className="w-3.5 h-3.5" />
+					All Learning Guides
+				</span>
+				<span className="text-[10px] opacity-75">Index</span>
+			</Link>
+
 			<div className="relative">
 				<Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
 				<input
@@ -184,7 +201,17 @@ function TreeSidebarBody({
 																	: 'text-slate-700 hover:bg-slate-100 hover:text-[#0A4B7F]',
 															)}
 														>
-															<span className="leading-snug">{topic.title}</span>
+															<span className="leading-snug flex items-center gap-1.5 min-w-0">
+																<span
+																	className={cn(
+																		'text-[10px] font-mono font-black px-1.5 py-0.5 rounded shrink-0',
+																		isActive ? 'bg-white/20 text-amber-300' : 'bg-slate-100 text-slate-600',
+																	)}
+																>
+																	{topic.stepNumber}
+																</span>
+																<span className="truncate">{topic.title}</span>
+															</span>
 															{topic.badge && (
 																<span
 																	className={cn(
@@ -265,7 +292,7 @@ export function LearningShell({ title, subtitle, playProduct, children }: Learni
 	const [expandedCats, setExpandedCats] = useState<Record<string, boolean>>({});
 	const [expandedTopics, setExpandedTopics] = useState<Record<string, boolean>>({});
 
-	const { currentCategory, currentTopic, prevTopic, nextTopic } = useMemo(
+	const { currentCategory, currentTopic, prevTopic, nextTopic, lessonIndex, categoryTotal } = useMemo(
 		() => findLearningContext(pathname),
 		[pathname],
 	);
@@ -313,10 +340,18 @@ export function LearningShell({ title, subtitle, playProduct, children }: Learni
 							{currentTopic && (
 								<>
 									<ChevronRight className="w-3.5 h-3.5 text-slate-300" />
-									<span className="font-bold text-[#0A4B7F]">{currentTopic.title}</span>
+									<span className="font-bold text-[#0A4B7F]">
+										{currentTopic.stepNumber} · {currentTopic.title}
+									</span>
 								</>
 							)}
 						</nav>
+
+						{currentTopic && categoryTotal > 0 && (
+							<span className="hidden sm:inline-flex items-center rounded-full bg-blue-50 border border-blue-100 px-3 py-1 text-[11px] font-bold text-[#0A4B7F]">
+								Lesson {lessonIndex} of {categoryTotal}
+							</span>
+						)}
 
 						{/* Mobile Topics Drawer Trigger */}
 						<div className="lg:hidden">

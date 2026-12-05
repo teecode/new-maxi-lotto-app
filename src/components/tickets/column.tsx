@@ -7,6 +7,7 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { Badge } from "../ui/base-badge";
 import { Button } from "@/components/ui/button.tsx";
 import { Eye } from "lucide-react";
+import { extractSureballRoundNumber, isSureballTicket } from "./SureballTicketView";
 
 export const getColumns = (
   handleSelectedTicket: (ticket: GameTicket) => void
@@ -44,8 +45,25 @@ export const getColumns = (
       accessorKey: 'Game',
       id: 'game',
       cell: ({ row }) => {
+        const t = row.original;
+        if (!isSureballTicket(t)) return <div>{t.game.name}</div>;
+        const rn = extractSureballRoundNumber(t);
         return (
-          <div>{row.original.game.name}</div>
+          <div className="space-y-0.5">
+            <div className="font-semibold text-[#0A4B7F] flex items-center gap-1.5">
+              <span>{t.game.name}</span>
+              {rn && (
+                <span className="rounded bg-purple-100 text-purple-900 px-1.5 py-0.5 text-[10px] font-mono font-bold">
+                  #{String(rn).padStart(3, '0')}
+                </span>
+              )}
+            </div>
+            {t.sureballJackpotCode && (
+              <div className="text-[10px] font-mono font-bold text-amber-700">
+                JP: {t.sureballJackpotCode}
+              </div>
+            )}
+          </div>
         );
       },
       size: 100,
