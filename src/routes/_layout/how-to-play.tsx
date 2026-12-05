@@ -3,7 +3,7 @@ import {Alert, AlertContent, AlertDescription, AlertIcon} from '@/components/ui/
 import {AlertCircle, Loader2} from 'lucide-react';
 import {useGetBetTypes, useGetBlockingRules} from '@/hooks/useGames';
 import {useMemo} from 'react';
-import PageHeader from "@/components/layouts/page-header.tsx";
+import { LearningShell } from "@/components/content/learning-shell";
 
 const HOW_TO_PLAY_STEPS: string[] = [
   'Create an account and complete quick KYC when required for withdrawals.',
@@ -63,14 +63,15 @@ function RouteComponent() {
   const isLoading = isLoadingRules || isLoadingBetTypes;
 
   return (
-    <>
-      <PageHeader title="Maxi Drive — How to Play" subtitle="5/90 lotto rules, bet types and odds, with payout examples" />
-
-      <section className="py-8 sm:py-12 bg-slate-50/50">
-        <div className="container space-y-10">
+    <LearningShell
+      title="Maxi Drive — How to Play"
+      subtitle="5/90 lotto rules, bet types and odds, with payout examples"
+      playProduct="590"
+    >
+        <div className="space-y-8">
 
           {/* Quick 7-Step Start */}
-          <div className="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-slate-100 space-y-6">
+          <div id="get-started" className="scroll-mt-28 bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-slate-100 space-y-6">
             <h2 className="text-xl sm:text-2xl font-bold text-[#0A4B7F] flex items-center gap-2">
               <span className="text-2xl">🚀</span>
               Get Started in 7 Easy Steps
@@ -98,7 +99,7 @@ function RouteComponent() {
           </div>
 
           {/* Single Bets Explanation with Inline Image */}
-          <div className="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-slate-100 space-y-6">
+          <div id="single-bet" className="scroll-mt-28 bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-slate-100 space-y-6">
             <div className="flex flex-col lg:flex-row gap-8 items-center">
               <div className="space-y-4 lg:w-3/5">
                 <span className="text-xs font-bold bg-emerald-100 text-emerald-800 px-3 py-1 rounded-full uppercase tracking-wider">
@@ -190,7 +191,7 @@ function RouteComponent() {
           </div>
 
           {/* Core Bet Types (Direct & Perm) with Inline Image */}
-          <div className="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-slate-100 space-y-6">
+          <div id="odds-and-payouts" className="scroll-mt-28 bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-slate-100 space-y-6">
             <div className="flex flex-col lg:flex-row gap-8 items-center">
               <div className="space-y-4 lg:w-3/5">
                 <span className="text-xs font-bold bg-amber-100 text-amber-800 px-3 py-1 rounded-full uppercase tracking-wider">
@@ -480,7 +481,7 @@ function RouteComponent() {
                 <p className="text-xs text-slate-600">Your selections are checked against the 5 Machine Numbers drawn. Switch modes in your bet slip anytime!</p>
               </div>
 
-              <div className="bg-white p-4 rounded-2xl border border-purple-100 shadow-sm space-y-1">
+              <div id="double-chance" className="scroll-mt-28 bg-white p-4 rounded-2xl border border-purple-100 shadow-sm space-y-1">
                 <h3 className="font-bold text-[#0185B6] flex items-center gap-2">
                   <span className="text-lg">✌️</span> Double Chance
                 </h3>
@@ -566,7 +567,7 @@ function RouteComponent() {
           </div>
 
           {/* Accumulator Restrictions */}
-          <div className="bg-red-50/50 rounded-3xl p-6 sm:p-8 shadow-sm border border-red-100 space-y-4">
+          <div id="accumulator-rules" className="scroll-mt-28 bg-red-50/50 rounded-3xl p-6 sm:p-8 shadow-sm border border-red-100 space-y-4">
             <h2 className="text-xl sm:text-2xl font-bold text-red-800 flex items-center gap-2">
               <span className="text-2xl">⚠️</span>
               Accumulator Rules & Restrictions
@@ -597,7 +598,6 @@ function RouteComponent() {
           </div>
 
         </div>
-      </section>
-    </>
+    </LearningShell>
   )
 }

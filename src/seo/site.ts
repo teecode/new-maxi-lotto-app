@@ -33,7 +33,7 @@ const pages: PageSeo[] = [
   {
     path: '/',
     name: 'Home',
-    title: 'MaxiLotto — Play 5/90 Lotto Online in Nigeria',
+    title: 'MaxiLotto — Play 5/90 Lotto & Sure Balls 6/48 Online in Nigeria',
     description: DEFAULT_DESCRIPTION,
   },
   {
@@ -53,9 +53,9 @@ const pages: PageSeo[] = [
   {
     path: '/results',
     name: 'Lotto Results',
-    title: 'MaxiLotto Results Today — Winning & Machine Numbers',
+    title: 'MaxiLotto Results Today — 5/90 & Sure Balls 6/48 Results',
     description:
-      "Today's MaxiLotto 5/90 lotto results: the winning numbers and machine numbers for every draw, plus past results by game and date.",
+      "Check today's MaxiLotto 5/90 winning and machine numbers plus live & historical Sure Balls 6/48 draw results by game and date.",
   },
   {
     path: '/accumulator',
@@ -67,10 +67,45 @@ const pages: PageSeo[] = [
   {
     path: '/sure-balls',
     name: 'Sure Balls',
-    title: 'Sure Balls 6/48 — Live Draw Every 10 Minutes, Rules & 10,000x Paytable | MaxiLotto',
+    title: 'Sure Balls 6/48 — Live Draw, Betting & Past Results | MaxiLotto',
     description:
-      'Play Sure Balls 6/48 online in Nigeria on MaxiLotto. Watch 35 balls drawn live from 48 every 10 minutes — win up to 10,000x your stake, plus System 7–10, 8 Colours, Side Bets, Bonus Clovers (3x), Yellow Screen (2x) and Progressive Jackpot. 18+.',
+      'Play Sure Balls 6/48 live every 10 minutes on MaxiLotto. Pick 6–10 balls, 8 Colours or Side Bets for up to 10,000x payouts & Progressive Jackpot, plus browse full verified past draw results. 18+.',
     ogImageAlt: 'Sure Balls 6/48 live fast-draw game every 10 minutes on MaxiLotto Nigeria',
+  },
+  {
+    path: '/learn',
+    name: 'Learning Hub',
+    title: 'MaxiLotto Learning Hub — Sure Balls 6/48 & 5/90 Lotto Guides',
+    description:
+      'Modular step-by-step guides to playing Sure Balls 6/48, 5/90 lotto odds, 2 Sure, Perm 2, Clovers & Progressive Jackpot, bonuses, withdrawals and safe play.',
+  },
+  {
+    path: '/learn/sure-balls',
+    name: 'Sure Balls 6/48 Guide',
+    title: 'How to Play Sure Balls 6/48 — Overview, Rules & Verification | MaxiLotto',
+    description:
+      'Step-by-step beginner guide to Sure Balls 6/48 on MaxiLotto: how 35 of 48 balls draw every 10 minutes, bet flow, drand fairness proof and instant payouts.',
+  },
+  {
+    path: '/learn/sure-balls/paytable-and-systems',
+    name: 'Sure Balls Paytable & Systems',
+    title: 'Sure Balls 6/48 Paytable & System 7–10 Bets | MaxiLotto',
+    description:
+      'Complete 30-position Sure Balls 6/48 payout multipliers from 10,000x (position 6) to 1x (positions 34–35), plus System 7, 8, 9 and 10 line tables.',
+  },
+  {
+    path: '/learn/sure-balls/markets-and-colours',
+    name: 'Sure Balls Colours & Side Bets',
+    title: 'Sure Balls 6/48 — 8 Colours & Side Betting Markets | MaxiLotto',
+    description:
+      'Learn all 8 fixed 6-ball Colour sets (Red, Green, Blue, Purple, Brown, Yellow, Orange, Grey) and instant Side/Exact markets in Sure Balls 6/48.',
+  },
+  {
+    path: '/learn/sure-balls/bonuses-and-jackpot',
+    name: 'Sure Balls Bonuses & Jackpot',
+    title: 'Sure Balls 6/48 Bonuses — Clovers (3x), Yellow Screen, +5 Ball & Jackpot | MaxiLotto',
+    description:
+      'How Bonus Clovers (2x/3x), Yellow Screen (2x round), +5 Ball 1x saver, Progressive Jackpot codes and Daily Free 6/48 Shot boost your Sure Balls tickets.',
   },
   {
     path: '/sure-balls-tv',

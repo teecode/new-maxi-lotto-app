@@ -5,7 +5,13 @@
 import { FAQ_DATA } from '../constants/faq'
 import { LOTTO_GUIDE } from '../content/lotto-in-nigeria'
 import { TWO_SURE_GUIDE } from '../content/two-sure'
-import { SURE_BALLS_GUIDE } from '../content/sure-balls'
+import {
+  SURE_BALLS_BONUSES_GUIDE,
+  SURE_BALLS_GUIDE,
+  SURE_BALLS_MARKETS_GUIDE,
+  SURE_BALLS_OVERVIEW_GUIDE,
+  SURE_BALLS_PAYTABLE_GUIDE,
+} from '../content/sure-balls'
 import { APK_URL, DOWNLOAD_APP_GUIDE } from '../content/download-app'
 import { PROMOTIONS_GUIDE } from '../content/promotions'
 import { AGENT_FAQ } from '../content/become-an-agent'
@@ -148,11 +154,36 @@ const perPage: Record<string, JsonLd[]> = {
   '/faq': [faqPage(FAQ_DATA)],
   '/sure-balls': [
     sureBallsGame,
-    article('/sure-balls', SURE_BALLS_GUIDE, '2026-12-02', {
+    article('/sure-balls', SURE_BALLS_GUIDE, '2026-12-05', {
       about: { '@id': SUREBALLS_GAME_ID },
     }),
     sureBallsHowTo,
     faqPage(SURE_BALLS_GUIDE.faq ?? []),
+  ],
+  '/learn/sure-balls': [
+    article('/learn/sure-balls', SURE_BALLS_OVERVIEW_GUIDE, '2026-12-05', {
+      about: { '@id': SUREBALLS_GAME_ID },
+    }),
+    sureBallsHowTo,
+    faqPage(SURE_BALLS_OVERVIEW_GUIDE.faq ?? []),
+  ],
+  '/learn/sure-balls/paytable-and-systems': [
+    article('/learn/sure-balls/paytable-and-systems', SURE_BALLS_PAYTABLE_GUIDE, '2026-12-05', {
+      about: { '@id': SUREBALLS_GAME_ID },
+    }),
+    faqPage(SURE_BALLS_PAYTABLE_GUIDE.faq ?? []),
+  ],
+  '/learn/sure-balls/markets-and-colours': [
+    article('/learn/sure-balls/markets-and-colours', SURE_BALLS_MARKETS_GUIDE, '2026-12-05', {
+      about: { '@id': SUREBALLS_GAME_ID },
+    }),
+    faqPage(SURE_BALLS_MARKETS_GUIDE.faq ?? []),
+  ],
+  '/learn/sure-balls/bonuses-and-jackpot': [
+    article('/learn/sure-balls/bonuses-and-jackpot', SURE_BALLS_BONUSES_GUIDE, '2026-12-05', {
+      about: { '@id': SUREBALLS_GAME_ID },
+    }),
+    faqPage(SURE_BALLS_BONUSES_GUIDE.faq ?? []),
   ],
   '/lotto-in-nigeria': [article('/lotto-in-nigeria', LOTTO_GUIDE, '2026-10-17'), faqPage(LOTTO_GUIDE.faq ?? [])],
   '/2-sure-lotto': [article('/2-sure-lotto', TWO_SURE_GUIDE, '2026-10-17'), faqPage(TWO_SURE_GUIDE.faq ?? [])],

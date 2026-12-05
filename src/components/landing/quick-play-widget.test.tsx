@@ -69,6 +69,38 @@ vi.mock("@/hooks/useGames", () => ({
   useGetBetTypes: () => ({ data: mockBetTypes }),
 }));
 
+vi.mock("@/hooks/useSureballs", () => ({
+  useSureballRules: () => ({
+    data: {
+      isEnabled: true,
+      minStake: 50,
+      maxStake: 500,
+      jackpotMinTicketStake: 200,
+      jackpotPoolAmount: 1_250_000,
+      maxPayoutPerTicket: 2_000_000,
+      drawIntervalMinutes: 10,
+    },
+  }),
+  useSureballState: () => ({
+    serverNowMs: Date.now(),
+    data: {
+      jackpotPoolAmount: 1_250_000,
+      activeRound: {
+        dailyGameId: 901,
+        roundNumber: 12,
+        roundCode: "SB-0901",
+        phase: "OPEN",
+        startDatetime: new Date(Date.now() - 60_000).toISOString(),
+        endDatetime: new Date(Date.now() + 300_000).toISOString(),
+        startUnixMs: Date.now() - 60_000,
+        endUnixMs: Date.now() + 300_000,
+      },
+      recentRounds: [],
+      lastRevealedRound: null,
+    },
+  }),
+}));
+
 describe("getLagosDateKey", () => {
   it("formats UTC 23:30 as next day in Africa/Lagos (UTC+1)", () => {
     const utcLateNight = new Date("2026-11-15T23:30:00.000Z");
@@ -118,5 +150,24 @@ describe("QuickPlayWidget", () => {
     expect(state.betsList[0].winningType).toBe(3);
     expect(state.betsList[0].maxWinning).toBe(144000);
     expect(mockNavigate).toHaveBeenCalledWith({ to: "/play" });
+  });
+
+  it("supports switching to Sure Balls 6/48 quick play and routing to /sure-balls with prefilled balls", () => {
+    render(<QuickPlayWidget />);
+
+    fireEvent.click(screen.getByRole("button", { name: /Sure Balls 6\/48/i }));
+    expect(screen.getByText(/Quick Sure Balls Ticket/i)).toBeTruthy();
+    expect(screen.getByText(/1,250,000/)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: /Play Sure Balls Now/i }));
+    expect(mockNavigate).toHaveBeenCalledWith(
+      expect.objectContaining({
+        to: "/sure-balls",
+        search: expect.objectContaining({
+          src: "quick",
+          balls: expect.stringMatching(/^\d+(,\d+){5}$/),
+        }),
+      }),
+    );
   });
 });

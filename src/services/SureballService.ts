@@ -215,6 +215,7 @@ export function lagosTimeToMs(value?: string | null): number {
 	return Number.isNaN(ms) ? 0 : ms;
 }
 
+export const roundStartMs = (r?: SureballRoundSummaryDto | null) => (r ? r.startUnixMs ?? lagosTimeToMs(r.startDatetime) : 0);
 export const roundEndMs = (r?: SureballRoundSummaryDto | null) => (r ? r.endUnixMs ?? lagosTimeToMs(r.endDatetime) : 0);
 export const roundRevealMs = (r?: SureballRoundSummaryDto | null) => (r ? r.revealAtUnixMs ?? lagosTimeToMs(r.revealAt) : 0);
 

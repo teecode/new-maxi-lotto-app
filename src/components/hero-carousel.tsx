@@ -24,25 +24,44 @@ interface SlideData {
 const slides: SlideData[] = [
   {
     id: 1,
-    eyebrow: "Nigeria's Premier 5/90 Online Lotto",
+    eyebrow: "Live Every 10 Mins · 5/90 & Sure Balls 6/48",
     headline: (
       <>
         Big Wins Start with{" "}
         <span className="bg-gradient-to-r from-[#43f7c8] via-cyan-300 to-[#FFF100] bg-clip-text text-transparent">
-          One Game
+          Sure Balls &amp; 5/90
         </span>
       </>
     ),
     description:
-      "Play Direct (2 Sure), Perm, Banker and Double Chance on official daily draws — with instant automated payouts straight to your bank.",
+      "Watch Sure Balls 6/48 draw live every 10 minutes for up to 10,000× payouts + Progressive Jackpot — or play official 5/90 Direct, Perm & Banker draws.",
     image: "/new-bg.jpg",
-    ctaText: "Play 5/90 Now",
-    ctaLink: "/play",
-    secondaryText: "View Results",
-    secondaryLink: "/results",
+    ctaText: "Play Sure Balls 6/48",
+    ctaLink: "/sure-balls",
+    secondaryText: "Play 5/90 Lotto",
+    secondaryLink: "/play",
   },
   {
     id: 2,
+    eyebrow: "Live Studio Game · 05:00 – 24:00 WAT",
+    headline: (
+      <>
+        Sure Balls 6/48:{" "}
+        <span className="bg-gradient-to-r from-[#FFF100] via-amber-300 to-[#43f7c8] bg-clip-text text-transparent">
+          Up to 10,000× Live
+        </span>
+      </>
+    ),
+    description:
+      "35 balls drawn from 48 every 10 minutes. Unlock 2×/3× Bonus Clovers, 2× Yellow Screen, +5 Ball saver, Daily Free 6/48 Shot & a growing Progressive Jackpot!",
+    image: "/slide-4.png",
+    ctaText: "Watch & Play Live",
+    ctaLink: "/sure-balls",
+    secondaryText: "Learn 6/48 Rules",
+    secondaryLink: "/learn/sure-balls",
+  },
+  {
+    id: 3,
     eyebrow: "Welcome Deposit Offer",
     headline: (
       <>
@@ -58,25 +77,6 @@ const slides: SlideData[] = [
     ctaLink: "/promotions",
     secondaryText: "Deposit Now",
     secondaryLink: "/deposit",
-  },
-  {
-    id: 3,
-    eyebrow: "Lightning Auto-Payouts",
-    headline: (
-      <>
-        Win Today,{" "}
-        <span className="bg-gradient-to-r from-cyan-300 to-teal-300 bg-clip-text text-transparent">
-          Spend Today
-        </span>
-      </>
-    ),
-    description:
-      "No waiting in queues or chasing paper slips. Winning tickets settle straight into your wallet seconds after draw validation.",
-    image: "/slide-4.png",
-    ctaText: "Play Today's Draws",
-    ctaLink: "/games",
-    secondaryText: "How Payouts Work",
-    secondaryLink: "/withdrawal-policy",
   },
   {
     id: 4,

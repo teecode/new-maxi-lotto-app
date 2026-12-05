@@ -11,7 +11,7 @@ import { formatCurrency, getLagosDateKey, maskUsernameIfPhoneNumber } from '@/li
 import { isGameClosed } from '@/lib/game-time'
 import TodayGameSlider from '@/components/today-games-slider'
 import type { EmblaOptionsType } from 'embla-carousel'
-import { ArrowRight, CalendarClock, ChevronRight, Sparkles, Star, Trophy } from 'lucide-react'
+import { ArrowRight, CalendarClock, ChevronRight, Star, Trophy } from 'lucide-react'
 import { Image } from '@unpic/react'
 import { getRankColor } from '@/lib/ranks'
 import HeroCarousel from '@/components/hero-carousel'
@@ -20,16 +20,15 @@ import TrustStrip from '@/components/landing/trust-strip'
 import HowToPlayPreview from '@/components/landing/how-to-play-preview'
 import PartnerEarnSection from '@/components/landing/partner-earn-section'
 import AppDownloadBanner from '@/components/landing/app-download-banner'
+import SureballLandingSpotlight from '@/components/landing/sureball-landing-spotlight'
 import { RichText } from '@/components/content/content-sections'
 import { HOME_ABOUT_HEADING, HOME_ABOUT_POINTS, HOME_ABOUT_TEXT } from '@/content/home'
-import { useSureballRules } from '@/hooks/useSureballs';
 
 export const Route = createFileRoute('/_layout/')({
   component: App,
 })
 
 function App() {
-  const { data: sureballRules } = useSureballRules();
   const { data: games, isLoading: gamesLoading } = useFetchDailyGames()
   const { data: latestDraws, isLoading: latestDrawsLoading } = useFetchLatestDraw()
   const { data: latestWinner, isLoading: winnersLoading } = useFetchTopWinner()
@@ -60,6 +59,9 @@ function App() {
       {/* === Trust & Payout Proof Bar === */}
       <TrustStrip />
 
+      {/* === Prominent Sure Balls 6/48 Live Draw Spotlight === */}
+      <SureballLandingSpotlight />
+
       {/* === Bonus offers from the back office (nothing shows until one is on the website) === */}
       <BonusOffers />
 
@@ -89,36 +91,6 @@ function App() {
           ) : null}
         </div>
       </section>
-
-      {/* === Sure Balls 6/48 Live Draw Feature Banner (only once the game is switched on) === */}
-      {sureballRules?.isEnabled === true && (
-      <section className="py-6 bg-gradient-to-r from-[#1A0938] via-[#2C105B] to-[#0B2D5C] text-white border-b border-purple-500/30">
-        <div className="container flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-3.5">
-            <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-400 to-orange-500 flex items-center justify-center font-black text-slate-950 text-lg shadow-lg shrink-0">
-              6/48
-            </div>
-            <div>
-              <div className="flex items-center gap-2 flex-wrap">
-                <span className="inline-flex items-center gap-1 text-xs font-extrabold uppercase tracking-wider text-emerald-300">
-                  <Sparkles className="w-3.5 h-3.5" /> New Live Studio Game
-                </span>
-                <span className="text-[11px] bg-white/15 px-2 py-0.5 rounded-full font-semibold">Draws Every 10 Mins</span>
-              </div>
-              <h2 className="text-lg sm:text-2xl font-black tracking-tight">SURE BALLS 6/48 • Watch HD Draws &amp; Win Up To ₦2,000,000</h2>
-              <p className="text-xs sm:text-sm text-purple-200/85">
-                Pick 6–10 numbers, bet 8 colours or side markets — unlock 2x/3x Bonus Clovers, Yellow Screen 2x &amp; Progressive Jackpot!
-              </p>
-            </div>
-          </div>
-          <Button asChild className="bg-amber-400 hover:bg-amber-300 text-slate-950 font-black rounded-full px-6 h-11 shrink-0 shadow-lg">
-            <Link to="/sure-balls">
-              Play Sure Balls Live <ArrowRight className="w-4 h-4 ml-1" />
-            </Link>
-          </Button>
-        </div>
-      </section>
-      )}
 
       {/* === Today's Games === */}
       <section className="py-14 sm:py-20 relative overflow-hidden bg-white">

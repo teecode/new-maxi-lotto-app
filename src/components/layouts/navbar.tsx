@@ -20,7 +20,6 @@ import {useEffect, useState} from 'react'
 import MobileNav from './mobile-nav-drawer';
 import NotificationBell from '@/components/notification-bell';
 import type {navGroupProps} from "@/types";
-import {useSureballRules} from '@/hooks/useSureballs';
 
 const navGroups: Array<navGroupProps> = [
   {
@@ -54,12 +53,15 @@ const navGroups: Array<navGroupProps> = [
     ],
   },
   {
-    title: "Support",
+    title: "Learn & Support",
     single: false,
     children: [
-      {title: "Maxi Ask", url: "/faq"},
-      {title: "Maxi Drive", url: "/how-to-play"},
-      {title: "Lotto Guide", url: "/lotto-in-nigeria"},
+      {title: "Learning Hub", url: "/learn"},
+      {title: "Sure Balls 6/48 Guide", url: "/learn/sure-balls"},
+      {title: "Maxi Drive (5/90 Rules)", url: "/how-to-play"},
+      {title: "2 Sure Lotto Guide", url: "/2-sure-lotto"},
+      {title: "Lotto in Nigeria", url: "/lotto-in-nigeria"},
+      {title: "Maxi Ask (FAQ)", url: "/faq"},
       {title: "Become an Agent", url: "/become-an-agent"},
       {title: "Get the App", url: "/download-app"},
       {title: "Contact Us", url: "/contact"},
@@ -68,9 +70,7 @@ const navGroups: Array<navGroupProps> = [
 ];
 
 const Navbar = () => {
-  // Sure Balls stays out of the menu until the game is switched on
-  const {data: sureballRules} = useSureballRules();
-  const visibleNavGroups = navGroups.filter((g) => g.url !== '/sure-balls' || sureballRules?.isEnabled === true);
+  const visibleNavGroups = navGroups;
 
   const {isAuthenticated, minimalUser: user, syncUser} = useAuthStore();
   const [isScrolled, setIsScrolled] = useState(false);
@@ -137,9 +137,17 @@ const Navbar = () => {
               <li key={group.title}>
                 <Link
                   to={group.url}
-                  className="px-3 py-2 font-semibold tracking-[-2%] text-sm uppercase text-white hover:text-accent-1-500 transition-colors"
+                  className={cn(
+                    "px-3 py-2 font-semibold tracking-[-2%] text-sm uppercase text-white hover:text-accent-1-500 transition-colors inline-flex items-center gap-1.5",
+                    group.url === '/sure-balls' && "text-amber-300 hover:text-amber-200"
+                  )}
                 >
-                  {group.title}
+                  <span>{group.title}</span>
+                  {group.url === '/sure-balls' && (
+                    <span className="rounded-full bg-amber-400 text-slate-950 px-1.5 py-0.5 text-[9px] font-black leading-none tracking-normal">
+                      6/48
+                    </span>
+                  )}
                 </Link>
               </li>
             ) : (

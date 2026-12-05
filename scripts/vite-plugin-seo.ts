@@ -42,7 +42,14 @@ import { FAQ_DATA } from '../src/constants/faq'
 import { HOME_ABOUT_HEADING, HOME_ABOUT_POINTS, HOME_ABOUT_TEXT } from '../src/content/home'
 import { LOTTO_GUIDE } from '../src/content/lotto-in-nigeria'
 import { TWO_SURE_GUIDE } from '../src/content/two-sure'
-import { SURE_BALLS_GUIDE } from '../src/content/sure-balls'
+import {
+  SURE_BALLS_BONUSES_GUIDE,
+  SURE_BALLS_GUIDE,
+  SURE_BALLS_MARKETS_GUIDE,
+  SURE_BALLS_OVERVIEW_GUIDE,
+  SURE_BALLS_PAYTABLE_GUIDE,
+} from '../src/content/sure-balls'
+import { LEARNING_CATEGORIES } from '../src/content/learning-tree'
 import { APK_URL, DOWNLOAD_APP_GUIDE } from '../src/content/download-app'
 import { PROMOTIONS_GUIDE } from '../src/content/promotions'
 import { RESULTS_SECTIONS } from '../src/content/results'
@@ -164,15 +171,19 @@ const renderGuide = (
   (guide.faq ? renderFaq('Frequently asked questions', guide.faq) : '') +
   (guide.disclaimer ? `<p class="pr-small">${esc(guide.disclaimer)}</p>` : '')
 
+const sureBallsCta =
+  '<p><a href="/sure-balls">Play Sure Balls 6/48 live</a>, <a href="/sure-balls#results">view past results</a> or <a href="/auth/signup">create a free account</a>. 18+ only.</p>'
+
 // Main content per page. Each one summarises what the real page shows; pages
 // not listed get their name and description.
 const pageContent: Record<string, () => string> = {
   '/': () =>
-    `<h1>MaxiLotto · Play 5/90 lotto online in Nigeria</h1>` +
+    `<h1>MaxiLotto · Play Sure Balls 6/48 & 5/90 lotto online in Nigeria</h1>` +
     `<p>${esc(SEO_PAGES['/'].description)}</p>` +
     `<section><h2>${esc(HOME_ABOUT_HEADING)}</h2><p>${rich(HOME_ABOUT_TEXT)}</p>` +
     HOME_ABOUT_POINTS.map((p) => `<h3>${esc(p.title)}</h3><p>${rich(p.text)}</p>`).join('') +
     `</section>` +
+    `<section><h2>Modular Learning Hub</h2><p>Master <a href="/learn/sure-balls">Sure Balls 6/48 rules</a>, browse the <a href="/learn/sure-balls/paytable-and-systems">35-ball paytable & System 7–10 odds</a>, or explore <a href="/learn">every MaxiLotto guide</a>.</p></section>` +
     `<section><h2>Become a MaxiLotto agent</h2><p>Turn your shop into a lotto outlet and earn attractive commission on every ticket sold. <a href="/become-an-agent">Apply online</a>.</p></section>`,
   '/how-to-play': () =>
     `<h1>Maxi Drive — How to Play 5/90 lotto</h1>` +
@@ -192,17 +203,32 @@ const pageContent: Record<string, () => string> = {
     renderFaq('Agent questions', AGENT_FAQ),
   '/faq': () => `<h1>Frequently asked questions</h1>` + renderFaq('About MaxiLotto', FAQ_DATA),
   '/results': () =>
-    `<h1>Lotto Results: MaxiLotto 5/90 winning and machine numbers for every draw</h1><p>${esc(SEO_PAGES['/results'].description)}</p>` +
-    renderSections(RESULTS_SECTIONS),
+    `<h1>MaxiLotto Results: 5/90 lotto & Sure Balls 6/48 winning numbers</h1><p>${esc(SEO_PAGES['/results'].description)}</p>` +
+    renderSections(RESULTS_SECTIONS) +
+    `<section><h2>Sure Balls 6/48 Results</h2><p>Switch to the Sure Balls 6/48 Results tab or check live & historical 35+5 ball draws on <a href="/sure-balls#results">Sure Balls Results</a>.</p></section>`,
   '/accumulator': () =>
     `<h1>Lotto Accumulator</h1><p>${esc(SEO_PAGES['/accumulator'].description)}</p>` +
     renderSections(ACCUMULATOR_SECTIONS),
   '/sure-balls': () =>
     renderGuide(
       SURE_BALLS_GUIDE,
-      '',
-      '<p><a href="/sure-balls">Play Sure Balls 6/48 live</a> or <a href="/auth/signup">create a free account</a>. 18+ only.</p>',
+      '<p>Jump straight to <a href="/sure-balls">live 6/48 betting & round countdown</a>, <a href="/sure-balls#results">verified past draw results</a>, or open our <a href="/learn/sure-balls">modular Sure Balls Learning Hub</a>.</p>',
+      sureBallsCta,
     ),
+  '/learn': () =>
+    `<h1>MaxiLotto Learning Hub</h1><p>${esc(SEO_PAGES['/learn'].description)}</p>` +
+    LEARNING_CATEGORIES.map(
+      (cat) =>
+        `<section><h2>${esc(cat.title)}</h2><p>${esc(cat.description)}</p><ul>` +
+        cat.topics
+          .map((t) => `<li><a href="${esc(t.path)}">${esc(t.title)}</a> — ${esc(t.summary)}</li>`)
+          .join('') +
+        `</ul></section>`,
+    ).join(''),
+  '/learn/sure-balls': () => renderGuide(SURE_BALLS_OVERVIEW_GUIDE, '', sureBallsCta),
+  '/learn/sure-balls/paytable-and-systems': () => renderGuide(SURE_BALLS_PAYTABLE_GUIDE, '', sureBallsCta),
+  '/learn/sure-balls/markets-and-colours': () => renderGuide(SURE_BALLS_MARKETS_GUIDE, '', sureBallsCta),
+  '/learn/sure-balls/bonuses-and-jackpot': () => renderGuide(SURE_BALLS_BONUSES_GUIDE, '', sureBallsCta),
   '/games': () =>
     `<h1>Daily Games</h1><p>${esc(SEO_PAGES['/games'].description)}</p>` +
     `<p>New to 5/90? Read <a href="/how-to-play">how to play</a> first, then check the <a href="/results">latest results</a>.</p>`,
@@ -238,7 +264,7 @@ function renderBody(page: PageSeo, year: number) {
 </style>
 <header class="pr-head">
 <a href="/"><img src="/footer-logo.png" alt="${SITE_NAME}" width="238" height="36"/></a>
-<nav aria-label="Main"><a href="/play">Play 5/90</a><a href="/sure-balls">Sure Balls 6/48</a><a href="/games">Today's Games</a><a href="/results">Results</a><a href="/how-to-play">How to Play</a><a href="/2-sure-lotto">2 Sure</a><a href="/lotto-in-nigeria">Lotto in Nigeria</a><a href="/promotions">Promotions</a><a href="/download-app">App</a><a href="/become-an-agent">Become an Agent</a><a href="/auth/signup">Sign Up</a></nav>
+<nav aria-label="Main"><a href="/play">Play 5/90</a><a href="/sure-balls">Sure Balls 6/48</a><a href="/learn">Learning Hub</a><a href="/learn/sure-balls">Sure Balls Guide</a><a href="/games">Today's Games</a><a href="/results">Results</a><a href="/how-to-play">How to Play</a><a href="/2-sure-lotto">2 Sure</a><a href="/lotto-in-nigeria">Lotto in Nigeria</a><a href="/promotions">Promotions</a><a href="/download-app">App</a><a href="/become-an-agent">Become an Agent</a><a href="/auth/signup">Sign Up</a></nav>
 </header>
 <main class="pr-main">${main}</main>
 <footer class="pr-foot">
@@ -278,7 +304,22 @@ function robotsTxt(noindexAll: boolean) {
 const sitemapMeta = (path: string): { changefreq: string; priority: string } => {
   if (path === '/') return { changefreq: 'daily', priority: '1.0' }
   if (['/sure-balls', '/play', '/games', '/results'].includes(path)) return { changefreq: 'daily', priority: '0.9' }
-  if (['/how-to-play', '/2-sure-lotto', '/lotto-in-nigeria', '/promotions', '/download-app', '/become-an-agent', '/accumulator'].includes(path)) {
+  if (
+    [
+      '/learn',
+      '/learn/sure-balls',
+      '/learn/sure-balls/paytable-and-systems',
+      '/learn/sure-balls/markets-and-colours',
+      '/learn/sure-balls/bonuses-and-jackpot',
+      '/how-to-play',
+      '/2-sure-lotto',
+      '/lotto-in-nigeria',
+      '/promotions',
+      '/download-app',
+      '/become-an-agent',
+      '/accumulator',
+    ].includes(path)
+  ) {
     return { changefreq: 'weekly', priority: '0.8' }
   }
   if (['/faq', '/about', '/leaderboard'].includes(path)) return { changefreq: 'weekly', priority: '0.7' }
@@ -370,6 +411,7 @@ function llmsTxt(noindexAll: boolean): string {
     '- Markets: Straight 6, System 7 (7 lines), System 8 (28 lines), System 9 (84 lines), System 10 (210 lines), 8 Colour Bets (6 balls each), and Side/Exact Markets (First/Last Ball Odd/Even, Over/Under 24.5, Colour, Exact Number 1–48, First 5 Sum Over/Under 122.5, First 5 More Odd/Even)',
     '- Stake & Payouts: ₦50–₦500 per line; top multiplier 10,000x at position 6 down to 1x at positions 34–35; ₦2,000,000 maximum standard payout per ticket',
     '- Bonuses: Bonus Clovers (2x for 1 clover, 3x for 2 clovers), Yellow Screen (2x round), +5 Ball (1x refund on positions 36–40), Progressive Jackpot (free 4–6 digit code on tickets from ₦200)',
+    `- Modular Guides: [Learning Hub](${SITE_URL}/learn) | [Overview](${SITE_URL}/learn/sure-balls) | [Paytable & Systems](${SITE_URL}/learn/sure-balls/paytable-and-systems) | [8 Colours & Side Bets](${SITE_URL}/learn/sure-balls/markets-and-colours) | [Clovers, Yellow Screen & Jackpot](${SITE_URL}/learn/sure-balls/bonuses-and-jackpot)`,
     '',
     '## Pages & Guides',
     pageList,

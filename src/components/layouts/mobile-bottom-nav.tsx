@@ -10,10 +10,8 @@ import {
 } from "lucide-react";
 import { useInstantAuth } from "@/hooks/useInstantAuth";
 import { Link, useLocation } from "@tanstack/react-router";
-import { useSureballRules } from '@/hooks/useSureballs';
 
 const MobileBottomNav = () => {
-  const { data: sureballRules } = useSureballRules();
 
   const pathname = useLocation({
     select: (location) => location.pathname,
@@ -24,7 +22,7 @@ const MobileBottomNav = () => {
   const bottomNavLinks = [
     { label: "Home", route: "/", icon: HousePlusIcon },
     { label: "Play", route: "/play", icon: PlayIcon },
-    ...(sureballRules?.isEnabled === true ? [{ label: "SureBalls", route: "/sure-balls", icon: Sparkles }] : []),
+    { label: "SureBalls", route: "/sure-balls", icon: Sparkles },
     { label: "Combo", route: "/accumulator", icon: ChartBar },
     { label: "Deposit", route: "/deposit", icon: CreditCard },
     authenticated

@@ -43,6 +43,7 @@ import { Route as AuthenticatedTransactionsRouteImport } from './routes/_authent
 import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
 import { Route as AuthenticatedFavouriteBallsRouteImport } from './routes/_authenticated/favourite-balls'
 import { Route as AuthenticatedBonusesRouteImport } from './routes/_authenticated/bonuses'
+import { Route as LayoutLearnIndexRouteImport } from './routes/_layout/learn/index'
 import { Route as AuthenticatedTicketsIndexRouteImport } from './routes/_authenticated/tickets/index'
 import { Route as AuthenticatedReferralsIndexRouteImport } from './routes/_authenticated/referrals/index'
 import { Route as AuthenticatedPayoutsIndexRouteImport } from './routes/_authenticated/payouts/index'
@@ -57,6 +58,10 @@ import { Route as AuthenticatedSettingsBankRouteImport } from './routes/_authent
 import { Route as AuthenticatedReferralsEarningsRouteImport } from './routes/_authenticated/referrals/earnings'
 import { Route as AuthenticatedPayoutsPayoutIdRouteImport } from './routes/_authenticated/payouts/$payoutId'
 import { Route as AuthenticatedDepositSarepayTransferRouteImport } from './routes/_authenticated/deposit/sarepay-transfer'
+import { Route as LayoutLearnSureBallsIndexRouteImport } from './routes/_layout/learn/sure-balls/index'
+import { Route as LayoutLearnSureBallsPaytableAndSystemsRouteImport } from './routes/_layout/learn/sure-balls/paytable-and-systems'
+import { Route as LayoutLearnSureBallsMarketsAndColoursRouteImport } from './routes/_layout/learn/sure-balls/markets-and-colours'
+import { Route as LayoutLearnSureBallsBonusesAndJackpotRouteImport } from './routes/_layout/learn/sure-balls/bonuses-and-jackpot'
 import { Route as AuthenticatedDepositVerifyDepositIdRouteImport } from './routes/_authenticated/deposit/verify/$depositId'
 
 const SureBallsTvRoute = SureBallsTvRouteImport.update({
@@ -230,6 +235,11 @@ const AuthenticatedBonusesRoute = AuthenticatedBonusesRouteImport.update({
   path: '/bonuses',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const LayoutLearnIndexRoute = LayoutLearnIndexRouteImport.update({
+  id: '/learn/',
+  path: '/learn/',
+  getParentRoute: () => LayoutRoute,
+} as any)
 const AuthenticatedTicketsIndexRoute =
   AuthenticatedTicketsIndexRouteImport.update({
     id: '/tickets/',
@@ -314,6 +324,30 @@ const AuthenticatedDepositSarepayTransferRoute =
     path: '/deposit/sarepay-transfer',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
+const LayoutLearnSureBallsIndexRoute =
+  LayoutLearnSureBallsIndexRouteImport.update({
+    id: '/learn/sure-balls/',
+    path: '/learn/sure-balls/',
+    getParentRoute: () => LayoutRoute,
+  } as any)
+const LayoutLearnSureBallsPaytableAndSystemsRoute =
+  LayoutLearnSureBallsPaytableAndSystemsRouteImport.update({
+    id: '/learn/sure-balls/paytable-and-systems',
+    path: '/learn/sure-balls/paytable-and-systems',
+    getParentRoute: () => LayoutRoute,
+  } as any)
+const LayoutLearnSureBallsMarketsAndColoursRoute =
+  LayoutLearnSureBallsMarketsAndColoursRouteImport.update({
+    id: '/learn/sure-balls/markets-and-colours',
+    path: '/learn/sure-balls/markets-and-colours',
+    getParentRoute: () => LayoutRoute,
+  } as any)
+const LayoutLearnSureBallsBonusesAndJackpotRoute =
+  LayoutLearnSureBallsBonusesAndJackpotRouteImport.update({
+    id: '/learn/sure-balls/bonuses-and-jackpot',
+    path: '/learn/sure-balls/bonuses-and-jackpot',
+    getParentRoute: () => LayoutRoute,
+  } as any)
 const AuthenticatedDepositVerifyDepositIdRoute =
   AuthenticatedDepositVerifyDepositIdRouteImport.update({
     id: '/deposit/verify/$depositId',
@@ -368,7 +402,12 @@ export interface FileRoutesByFullPath {
   '/payouts/': typeof AuthenticatedPayoutsIndexRoute
   '/referrals/': typeof AuthenticatedReferralsIndexRoute
   '/tickets/': typeof AuthenticatedTicketsIndexRoute
+  '/learn/': typeof LayoutLearnIndexRoute
   '/deposit/verify/$depositId': typeof AuthenticatedDepositVerifyDepositIdRoute
+  '/learn/sure-balls/bonuses-and-jackpot': typeof LayoutLearnSureBallsBonusesAndJackpotRoute
+  '/learn/sure-balls/markets-and-colours': typeof LayoutLearnSureBallsMarketsAndColoursRoute
+  '/learn/sure-balls/paytable-and-systems': typeof LayoutLearnSureBallsPaytableAndSystemsRoute
+  '/learn/sure-balls/': typeof LayoutLearnSureBallsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof LayoutIndexRoute
@@ -417,7 +456,12 @@ export interface FileRoutesByTo {
   '/payouts': typeof AuthenticatedPayoutsIndexRoute
   '/referrals': typeof AuthenticatedReferralsIndexRoute
   '/tickets': typeof AuthenticatedTicketsIndexRoute
+  '/learn': typeof LayoutLearnIndexRoute
   '/deposit/verify/$depositId': typeof AuthenticatedDepositVerifyDepositIdRoute
+  '/learn/sure-balls/bonuses-and-jackpot': typeof LayoutLearnSureBallsBonusesAndJackpotRoute
+  '/learn/sure-balls/markets-and-colours': typeof LayoutLearnSureBallsMarketsAndColoursRoute
+  '/learn/sure-balls/paytable-and-systems': typeof LayoutLearnSureBallsPaytableAndSystemsRoute
+  '/learn/sure-balls': typeof LayoutLearnSureBallsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -469,7 +513,12 @@ export interface FileRoutesById {
   '/_authenticated/payouts/': typeof AuthenticatedPayoutsIndexRoute
   '/_authenticated/referrals/': typeof AuthenticatedReferralsIndexRoute
   '/_authenticated/tickets/': typeof AuthenticatedTicketsIndexRoute
+  '/_layout/learn/': typeof LayoutLearnIndexRoute
   '/_authenticated/deposit/verify/$depositId': typeof AuthenticatedDepositVerifyDepositIdRoute
+  '/_layout/learn/sure-balls/bonuses-and-jackpot': typeof LayoutLearnSureBallsBonusesAndJackpotRoute
+  '/_layout/learn/sure-balls/markets-and-colours': typeof LayoutLearnSureBallsMarketsAndColoursRoute
+  '/_layout/learn/sure-balls/paytable-and-systems': typeof LayoutLearnSureBallsPaytableAndSystemsRoute
+  '/_layout/learn/sure-balls/': typeof LayoutLearnSureBallsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -520,7 +569,12 @@ export interface FileRouteTypes {
     | '/payouts/'
     | '/referrals/'
     | '/tickets/'
+    | '/learn/'
     | '/deposit/verify/$depositId'
+    | '/learn/sure-balls/bonuses-and-jackpot'
+    | '/learn/sure-balls/markets-and-colours'
+    | '/learn/sure-balls/paytable-and-systems'
+    | '/learn/sure-balls/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -569,7 +623,12 @@ export interface FileRouteTypes {
     | '/payouts'
     | '/referrals'
     | '/tickets'
+    | '/learn'
     | '/deposit/verify/$depositId'
+    | '/learn/sure-balls/bonuses-and-jackpot'
+    | '/learn/sure-balls/markets-and-colours'
+    | '/learn/sure-balls/paytable-and-systems'
+    | '/learn/sure-balls'
   id:
     | '__root__'
     | '/_authenticated'
@@ -620,7 +679,12 @@ export interface FileRouteTypes {
     | '/_authenticated/payouts/'
     | '/_authenticated/referrals/'
     | '/_authenticated/tickets/'
+    | '/_layout/learn/'
     | '/_authenticated/deposit/verify/$depositId'
+    | '/_layout/learn/sure-balls/bonuses-and-jackpot'
+    | '/_layout/learn/sure-balls/markets-and-colours'
+    | '/_layout/learn/sure-balls/paytable-and-systems'
+    | '/_layout/learn/sure-balls/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -871,6 +935,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedBonusesRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_layout/learn/': {
+      id: '/_layout/learn/'
+      path: '/learn'
+      fullPath: '/learn/'
+      preLoaderRoute: typeof LayoutLearnIndexRouteImport
+      parentRoute: typeof LayoutRoute
+    }
     '/_authenticated/tickets/': {
       id: '/_authenticated/tickets/'
       path: '/tickets'
@@ -969,6 +1040,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDepositSarepayTransferRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_layout/learn/sure-balls/': {
+      id: '/_layout/learn/sure-balls/'
+      path: '/learn/sure-balls'
+      fullPath: '/learn/sure-balls/'
+      preLoaderRoute: typeof LayoutLearnSureBallsIndexRouteImport
+      parentRoute: typeof LayoutRoute
+    }
+    '/_layout/learn/sure-balls/paytable-and-systems': {
+      id: '/_layout/learn/sure-balls/paytable-and-systems'
+      path: '/learn/sure-balls/paytable-and-systems'
+      fullPath: '/learn/sure-balls/paytable-and-systems'
+      preLoaderRoute: typeof LayoutLearnSureBallsPaytableAndSystemsRouteImport
+      parentRoute: typeof LayoutRoute
+    }
+    '/_layout/learn/sure-balls/markets-and-colours': {
+      id: '/_layout/learn/sure-balls/markets-and-colours'
+      path: '/learn/sure-balls/markets-and-colours'
+      fullPath: '/learn/sure-balls/markets-and-colours'
+      preLoaderRoute: typeof LayoutLearnSureBallsMarketsAndColoursRouteImport
+      parentRoute: typeof LayoutRoute
+    }
+    '/_layout/learn/sure-balls/bonuses-and-jackpot': {
+      id: '/_layout/learn/sure-balls/bonuses-and-jackpot'
+      path: '/learn/sure-balls/bonuses-and-jackpot'
+      fullPath: '/learn/sure-balls/bonuses-and-jackpot'
+      preLoaderRoute: typeof LayoutLearnSureBallsBonusesAndJackpotRouteImport
+      parentRoute: typeof LayoutRoute
+    }
     '/_authenticated/deposit/verify/$depositId': {
       id: '/_authenticated/deposit/verify/$depositId'
       path: '/deposit/verify/$depositId'
@@ -1055,6 +1154,11 @@ interface LayoutRouteChildren {
   LayoutTermsAndConditionRoute: typeof LayoutTermsAndConditionRoute
   LayoutWithdrawalPolicyRoute: typeof LayoutWithdrawalPolicyRoute
   LayoutIndexRoute: typeof LayoutIndexRoute
+  LayoutLearnIndexRoute: typeof LayoutLearnIndexRoute
+  LayoutLearnSureBallsBonusesAndJackpotRoute: typeof LayoutLearnSureBallsBonusesAndJackpotRoute
+  LayoutLearnSureBallsMarketsAndColoursRoute: typeof LayoutLearnSureBallsMarketsAndColoursRoute
+  LayoutLearnSureBallsPaytableAndSystemsRoute: typeof LayoutLearnSureBallsPaytableAndSystemsRoute
+  LayoutLearnSureBallsIndexRoute: typeof LayoutLearnSureBallsIndexRoute
 }
 
 const LayoutRouteChildren: LayoutRouteChildren = {
@@ -1078,6 +1182,14 @@ const LayoutRouteChildren: LayoutRouteChildren = {
   LayoutTermsAndConditionRoute: LayoutTermsAndConditionRoute,
   LayoutWithdrawalPolicyRoute: LayoutWithdrawalPolicyRoute,
   LayoutIndexRoute: LayoutIndexRoute,
+  LayoutLearnIndexRoute: LayoutLearnIndexRoute,
+  LayoutLearnSureBallsBonusesAndJackpotRoute:
+    LayoutLearnSureBallsBonusesAndJackpotRoute,
+  LayoutLearnSureBallsMarketsAndColoursRoute:
+    LayoutLearnSureBallsMarketsAndColoursRoute,
+  LayoutLearnSureBallsPaytableAndSystemsRoute:
+    LayoutLearnSureBallsPaytableAndSystemsRoute,
+  LayoutLearnSureBallsIndexRoute: LayoutLearnSureBallsIndexRoute,
 }
 
 const LayoutRouteWithChildren =

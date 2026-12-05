@@ -40,6 +40,18 @@ interface BetPreview {
 
 const BET_PREVIEWS: BetPreview[] = [
   {
+    id: "sure-balls",
+    label: "Sure Balls 6/48",
+    badge: "Up to 10,000× + Jackpot",
+    title: "Live 10-minute draws — 35 balls from 48",
+    summary:
+      "Pick 6–10 numbers (or 8 Colour sets & Side Bets) every 10 minutes from 05:00–24:00 WAT. Earlier matches pay higher multipliers up to 10,000×, boosted by 2×/3× Bonus Clovers, 2× Yellow Screen, +5 Ball saver and Progressive Jackpot.",
+    exampleStake: "₦100 stake · 6/48",
+    examplePayout: "Up to ₦1,000,000+ win",
+    href: "/learn/sure-balls",
+    cta: "Read Sure Balls guide",
+  },
+  {
     id: "2-sure",
     label: "2 Sure (NAP 2)",
     badge: `${TWO_DIRECT_ODDS}× per line`,
