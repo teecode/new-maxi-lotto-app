@@ -295,11 +295,14 @@ export function SureballPlaySlip({
 				},
 				buildApiPayloadBets()
 			);
-			const jpCode = (res as unknown as { sureballJackpotCode?: string })?.sureballJackpotCode;
+			const placedTicket = res as unknown as { id?: number; sureballJackpotCode?: string; sureballRoundNumber?: number; sureballRoundCode?: string };
+			const jpCode = placedTicket?.sureballJackpotCode;
+			const drawNum = placedTicket?.sureballRoundNumber ?? playRound.roundNumber;
+			const roundLabel = `Draw #${String(drawNum).padStart(3, '0')} (${placedTicket?.sureballRoundCode || playRound.roundCode})`;
 			toast.success(
 				jpCode
-					? `Bet placed for ${playRound.roundCode}! Your Jackpot Code: ${jpCode}`
-					: `Bet placed for ${playRound.roundCode}! Good luck!`
+					? `${placedTicket?.id ? `Ticket #${placedTicket.id} · ` : ''}${roundLabel} placed! Jackpot Code: ${jpCode}`
+					: `${placedTicket?.id ? `Ticket #${placedTicket.id} · ` : ''}${roundLabel} placed! Good luck!`
 			);
 			setSlip([]);
 			await syncUser();

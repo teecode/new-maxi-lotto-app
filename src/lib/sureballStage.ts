@@ -505,9 +505,33 @@ export function startSureballStage(
 		ctx.fillStyle = 'rgba(10, 14, 34, 0.72)';
 		ctx.fillRect(0, 0, width, topBarH);
 
-		// Brand + Draw No pill left
+		// Brand left, jackpot right, and the draw number pill (with the 2X tag while Yellow Screen is on) centred in the
+		// space between them. Measured, not placed at fixed offsets: the brand font differs between devices, and on the
+		// POS terminal's WebView a fixed offset put the pill on top of "SURE BALLS".
+		// A large jackpot leaves less room on a narrow screen: the kobo go first, then the 2X tag (the whole stage turns
+		// gold during Yellow Screen anyway), so nothing is ever drawn over anything else.
 		const headerDrawNo = r?.roundNumber ?? nxt?.roundNumber;
-		ctx.font = `900 ${isCompact ? 12 : 15}px Montserrat, Poppins, sans-serif`;
+		const brandFont = `900 ${isCompact ? 12 : 15}px Montserrat, Poppins, sans-serif`;
+		const jackpotFont = `800 ${isCompact ? 10.5 : 14}px Poppins, sans-serif`;
+		const minGap = isCompact ? 6 : 10;
+		ctx.font = brandFont;
+		const brandRight = 14 + ctx.measureText('SURE BALLS').width;
+		ctx.font = jackpotFont;
+		let jackpotText = `JACKPOT: ${formatNairaShort(jpPool)}`;
+		let jackpotLeft = width - 10 - ctx.measureText(jackpotText).width;
+		const tagW = headerDrawNo !== undefined ? (isCompact ? 68 : 94) : 0;
+		let yW = yellowActive ? (isCompact ? 46 : 128) : 0;
+		const pillsWidth = () => tagW + (tagW > 0 && yW > 0 ? 6 : 0) + yW;
+		const fits = () => jackpotLeft - brandRight >= pillsWidth() + 2 * minGap;
+		if (!fits()) {
+			jackpotText = `JACKPOT: ₦${Math.round(jpPool).toLocaleString('en-NG')}`;
+			jackpotLeft = width - 10 - ctx.measureText(jackpotText).width;
+		}
+		if (!fits()) yW = 0;
+		const pillGap = tagW > 0 && yW > 0 ? 6 : 0;
+		const pillsX = Math.max(brandRight + minGap, brandRight + (jackpotLeft - brandRight - pillsWidth()) / 2);
+
+		ctx.font = brandFont;
 		ctx.textAlign = 'left';
 		ctx.textBaseline = 'middle';
 		ctx.fillStyle = '#FACC15';
@@ -515,8 +539,7 @@ export function startSureballStage(
 
 		if (headerDrawNo !== undefined) {
 			const drawTag = `DRAW #${String(headerDrawNo).padStart(3, '0')}`;
-			const tagX = isCompact ? 86 : 118;
-			const tagW = isCompact ? 68 : 94;
+			const tagX = pillsX;
 			ctx.fillStyle = 'rgba(56, 189, 248, 0.22)';
 			drawRoundedRect(ctx, tagX, 7, tagW, topBarH - 14, 10);
 			ctx.fill();
@@ -529,9 +552,8 @@ export function startSureballStage(
 			ctx.fillText(drawTag, tagX + tagW / 2, topBarH / 2 + 0.5);
 		}
 
-		if (yellowActive) {
-			const yX = isCompact ? (headerDrawNo !== undefined ? 158 : 88) : (headerDrawNo !== undefined ? 220 : 118);
-			const yW = isCompact ? 46 : 128;
+		if (yW > 0) {
+			const yX = pillsX + tagW + pillGap;
 			ctx.fillStyle = 'rgba(250, 204, 21, 0.24)';
 			drawRoundedRect(ctx, yX, 8, yW, isCompact ? 20 : 24, 12);
 			ctx.fill();
@@ -543,9 +565,9 @@ export function startSureballStage(
 
 		// Jackpot ticker right
 		ctx.textAlign = 'right';
-		ctx.font = `800 ${isCompact ? 10.5 : 14}px Poppins, sans-serif`;
+		ctx.font = jackpotFont;
 		ctx.fillStyle = '#38BDF8';
-		ctx.fillText(`JACKPOT: ${formatNairaShort(jpPool)}`, width - 10, topBarH / 2);
+		ctx.fillText(jackpotText, width - 10, topBarH / 2);
 
 		// === 3. Draw No & Jackpot Code Badges + Center Hub ===
 		const badgeW = isCompact ? 92 : 120;

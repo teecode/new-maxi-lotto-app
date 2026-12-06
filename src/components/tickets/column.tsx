@@ -50,14 +50,19 @@ export const getColumns = (
         const rn = extractSureballRoundNumber(t);
         return (
           <div className="space-y-0.5">
-            <div className="font-semibold text-[#0A4B7F] flex items-center gap-1.5">
+            <div className="font-semibold text-[#0A4B7F] flex items-center gap-1.5 flex-wrap">
               <span>{t.game.name}</span>
               {rn && (
                 <span className="rounded bg-purple-100 text-purple-900 px-1.5 py-0.5 text-[10px] font-mono font-bold">
-                  #{String(rn).padStart(3, '0')}
+                  Draw #{String(rn).padStart(3, '0')}
                 </span>
               )}
             </div>
+            {t.sureballRoundCode && (
+              <div className="text-[10px] font-mono text-slate-500">
+                {t.sureballRoundCode}
+              </div>
+            )}
             {t.sureballJackpotCode && (
               <div className="text-[10px] font-mono font-bold text-amber-700">
                 JP: {t.sureballJackpotCode}

@@ -23,6 +23,7 @@ import { SureballSocialProofBar } from '@/components/sureballs/SureballSocialPro
 import { SureballDailyFreeShotCard } from '@/components/sureballs/SureballDailyFreeShotCard';
 import { SureballRecentWinsDramatic } from '@/components/sureballs/SureballRecentWinsDramatic';
 import { SureballResultsExplorer } from '@/components/sureballs/SureballResultsExplorer';
+import { extractSureballRoundNumber } from '@/components/tickets/SureballTicketView';
 import {
 	useSureballFreeShotStatus,
 	useSureballRules,
@@ -532,7 +533,9 @@ function SureBallsPage() {
 									<div className="text-center py-8 text-sm text-slate-500">You have not placed any Sure Balls tickets yet.</div>
 								) : (
 									<div className="space-y-2.5">
-										{sureballTickets.map((t) => (
+										{sureballTickets.map((t) => {
+											const roundNo = extractSureballRoundNumber(t);
+											return (
 											<a
 												key={t.id}
 												href={`/tickets/${t.id}`}
@@ -542,6 +545,11 @@ function SureBallsPage() {
 													<div className="space-y-1">
 														<div className="flex items-center gap-2 flex-wrap">
 															<span className="font-bold text-slate-900">Ticket #{t.id}</span>
+															{roundNo && (
+																<Badge className="bg-cyan-100 text-[#0A4B7F] border-cyan-300 font-mono text-[10px]">
+																	Draw #{String(roundNo).padStart(3, '0')}
+																</Badge>
+															)}
 															<span className="text-slate-500 font-mono">{t.sureballRoundCode || t.game?.name}</span>
 															<Badge variant="outline">{t.status?.name || 'Pending'}</Badge>
 															{t.amount === 0 && (
@@ -567,7 +575,8 @@ function SureBallsPage() {
 													<span className="text-[11px] font-semibold text-[#0A4B7F]">View Slip →</span>
 												</div>
 											</a>
-										))}
+											);
+										})}
 									</div>
 								)}
 							</div>
