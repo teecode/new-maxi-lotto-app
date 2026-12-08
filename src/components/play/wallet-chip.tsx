@@ -11,10 +11,11 @@ export default function WalletChip({ user }: { user: MinimalUser }) {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <div className="inline-flex items-center gap-2 rounded-full bg-white/15 py-1 pl-3 pr-1 text-xs font-bold text-white ring-1 ring-white/25 backdrop-blur-sm">
-        <Wallet className="size-3.5 text-[#FFF100]" aria-hidden />
+      {/* Phones already show the balance in the top bar, so there it is just the Top Up button */}
+      <div className="inline-flex shrink-0 items-center gap-2 rounded-full bg-white/15 p-1 text-xs font-bold text-white ring-1 ring-white/25 sm:pl-3">
+        <Wallet className="hidden size-3.5 text-[#FFF100] sm:block" aria-hidden />
         <span className="sr-only">Wallet balance</span>
-        <span className="tabular-nums">{formatCurrency(user.walletBalance ?? 0)}</span>
+        <span className="hidden tabular-nums sm:inline">{formatCurrency(user.walletBalance ?? 0)}</span>
         <DialogTrigger asChild>
           <button
             type="button"

@@ -5,13 +5,14 @@ import {usePlaceBet} from "@/hooks/usePlaceBet"
 import useAuthStore from "@/store/authStore"
 import {useBetStore} from "@/store/bet-store"
 import type {BetList, BetType, Game} from "@/types/game"
-import {Check, CircleAlert, CheckCircle2, Gift, Layers, Lock, X} from "lucide-react"
-import {useCallback, useEffect, useMemo, useState} from "react"
+import {Check, CircleAlert, CheckCircle2, Gift, Info, Layers, Lock, X} from "lucide-react"
+import {useCallback, useEffect, useMemo, useState, type CSSProperties} from "react"
 import {toast} from "sonner"
 import {BookedTicketDialog} from '@/components/play/booked-ticket-dialog'
 import DrawPicker from '@/components/play/draw-picker'
 import StepLabel from '@/components/play/step-label'
 import WalletChip from '@/components/play/wallet-chip'
+import SlipSheet, {useWideScreen} from '@/components/play/slip-sheet'
 import {cn, formatCurrency} from "@/lib/utils"
 import {sortGamesForPlay} from "@/lib/sort-games"
 import {isGameClosed} from "@/lib/game-time"
@@ -52,6 +53,10 @@ function AccumulatorPage() {
   const [stakeAmount, setStakeAmount] = useState<number>(100)
   const [winningType, setWinningType] = useState<number>(1) // 1: Normal, 2: Machine
   const [activeCategory, setActiveCategory] = useState<string>("ALL")
+  // Phones: market descriptions open one at a time, and the slip is a sheet opened from the bar
+  const [infoOpen, setInfoOpen] = useState<string | null>(null)
+  const [slipOpen, setSlipOpen] = useState(false)
+  const wide = useWideScreen()
 
   // Use bet store for selected game to ensure the draw picker highlights it
   const {selectedGame, setSelectedGame} = useBetStore()
@@ -220,6 +225,21 @@ function AccumulatorPage() {
         : overMax
           ? `Potential winning cannot be more than ${formatCurrency(MAX_POTENTIAL_WIN)}: lower the stake or drop a selection`
           : null
+  const canPlace = !blocker && !(!!voucher && !voucherCheck?.ok)
+  // The same, in a few words for the phone bar
+  const barNote = legsShort > 0
+    ? `Add ${legsShort} more to play`
+    : stakeAmount < MIN_STAKE
+      ? `Stake at least ₦${MIN_STAKE}`
+      : overMax
+        ? `Over the ${formatCurrency(MAX_POTENTIAL_WIN)} limit`
+        : `Win ${formatCurrency(potentialWin)}`
+
+  // An empty slip has nothing to show in the sheet (last selection removed, ticket placed or cleared)
+  useEffect(() => {
+    if (accumulatorLegs.length === 0) setSlipOpen(false)
+  }, [accumulatorLegs.length])
+
   const picksIn = (title: string) => accumulatorLegs.filter(l => (l.betType.napDescription || l.betType.nap || 'Other') === title).length
   const visibleGroups = groupedMarkets.filter((group) => activeCategory === "ALL" || group.title === activeCategory)
 
@@ -231,23 +251,23 @@ function AccumulatorPage() {
 
   return (
     <>
-      <section className="relative overflow-x-clip bg-gradient-to-b from-[#0A4B7F] via-[#0185B6] to-[#01B1A8] pt-24 pb-40 sm:pt-28 lg:pb-16">
-        <div aria-hidden className="pointer-events-none absolute -left-32 top-10 size-96 rounded-full bg-[#01B1A8]/30 blur-3xl"/>
-        <div aria-hidden className="pointer-events-none absolute -right-24 top-64 size-[28rem] rounded-full bg-[#FFF100]/10 blur-3xl"/>
+      <section className="relative overflow-x-clip bg-gradient-to-b from-[#0A4B7F] via-[#0185B6] to-[#01B1A8] pt-20 pb-40 sm:pt-28 lg:pb-16">
+        <div aria-hidden className="pointer-events-none absolute -left-32 top-10 hidden size-96 rounded-full bg-[#01B1A8]/30 blur-3xl sm:block"/>
+        <div aria-hidden className="pointer-events-none absolute -right-24 top-64 hidden size-[28rem] rounded-full bg-[#FFF100]/10 blur-3xl sm:block"/>
 
         <div className="container relative mx-auto px-4">
           {/* Title and wallet */}
-          <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <p className="text-[11px] font-black uppercase tracking-[0.22em] text-[#FFF100]">Maxi Special Combo</p>
-              <h1 className="font-montserrat text-3xl font-black tracking-tight text-white sm:text-4xl">Lotto Accumulator</h1>
-              <p className="mt-1 text-sm text-white/80">Combine predictions for one game and multiply the odds.</p>
+          <div className="mb-3 flex items-center justify-between gap-3 sm:mb-5 sm:flex-wrap sm:items-end">
+            <div className="min-w-0">
+              <p className="hidden text-[11px] font-black uppercase tracking-[0.22em] text-[#FFF100] sm:block">Maxi Special Combo</p>
+              <h1 className="font-montserrat text-2xl font-black tracking-tight text-white sm:text-4xl">Lotto Accumulator</h1>
+              <p className="mt-1 hidden text-sm text-white/80 sm:block">Combine predictions for one game and multiply the odds.</p>
             </div>
             {isAuthenticated && user && <WalletChip user={user}/>}
           </div>
 
           {linkedVoucher && accumulatorLegs.length === 0 && (
-            <div className="mb-5 flex items-start gap-3 rounded-2xl bg-white/95 p-4 shadow-lg ring-1 ring-white/50">
+            <div className="mb-4 flex items-start gap-3 rounded-2xl bg-white/95 p-3 shadow-lg ring-1 ring-white/50 sm:mb-5 sm:p-4">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FFF100] text-[#0A4B7F]">
                 <Gift className="h-5 w-5" aria-hidden/>
               </span>
@@ -262,7 +282,7 @@ function AccumulatorPage() {
           )}
 
           {/* 1. The draw */}
-          <div className="mb-6">
+          <div className="mb-4 sm:mb-6">
             <DrawPicker
               heading={<StepLabel step={1} hint="Every selection is settled on this draw's result.">Choose a draw</StepLabel>}
               games={sortedGames}
@@ -272,9 +292,9 @@ function AccumulatorPage() {
             />
           </div>
 
-          <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+          <div className="grid grid-cols-1 items-start gap-4 sm:gap-6 lg:grid-cols-12">
             {/* Left: markets */}
-            <div className="space-y-4 lg:col-span-8">
+            <div className="space-y-3 sm:space-y-4 lg:col-span-8">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <StepLabel step={2} hint="Every selection must win; their odds multiply.">Add your selections</StepLabel>
               </div>
@@ -285,7 +305,7 @@ function AccumulatorPage() {
                   <div
                     role="tablist"
                     aria-label="Markets"
-                    className="no-scrollbar flex gap-1.5 overflow-x-auto rounded-2xl bg-[#0A4B7F]/85 p-1.5 shadow-lg ring-1 ring-white/15 backdrop-blur-md"
+                    className="no-scrollbar flex gap-1.5 overflow-x-auto rounded-2xl bg-[#0A4B7F]/95 p-1.5 shadow-lg ring-1 ring-white/15 sm:bg-[#0A4B7F]/85 sm:backdrop-blur-md"
                   >
                     {[{title: 'ALL', label: 'All markets', picks: accumulatorLegs.length}, ...groupedMarkets.map(g => ({title: g.title, label: g.title, picks: picksIn(g.title)}))].map((tab) => {
                       const active = activeCategory === tab.title
@@ -330,20 +350,35 @@ function AccumulatorPage() {
 
               {/* Wide markets take the full width; small ones sit two to a row on wide screens */}
               {selectedGame && visibleGroups.length > 0 && (
-              <div className="grid grid-cols-1 gap-4 xl:grid-flow-row-dense xl:grid-cols-2">
-              {visibleGroups.map(group => {
+              <div className="grid grid-cols-1 gap-3 sm:gap-4 xl:grid-flow-row-dense xl:grid-cols-2">
+              {visibleGroups.map((group, groupIndex) => {
                 const picks = picksIn(group.title)
-                const wide = visibleGroups.length === 1 || group.rows.some(row => row.choices.length > 5)
+                const fullWidth = visibleGroups.length === 1 || group.rows.some(row => row.choices.length > 5)
+                const showInfo = infoOpen === group.title
+                const infoId = `market-info-${groupIndex}`
                 return (
                   <section
                     key={group.title}
                     aria-label={group.title}
-                    className={cn("rounded-3xl bg-white p-4 shadow-xl shadow-[#0A4B7F]/15 ring-1 ring-white/70 sm:p-5", wide && "xl:col-span-2")}
+                    className={cn("rounded-3xl bg-white p-3 shadow-xl shadow-[#0A4B7F]/15 ring-1 ring-white/70 sm:p-5", fullWidth && "xl:col-span-2")}
                   >
-                    <div className="mb-3 flex items-start justify-between gap-3">
+                    <div className="mb-2.5 flex items-start justify-between gap-3 sm:mb-3">
                       <div className="min-w-0">
-                        <h3 className="font-montserrat text-base font-extrabold text-[#0A4B7F]">{group.title}</h3>
-                        <p className="mt-0.5 text-xs leading-relaxed text-slate-500">
+                        <div className="flex items-center gap-1">
+                          <h3 className="font-montserrat text-[15px] font-extrabold text-[#0A4B7F] sm:text-base">{group.title}</h3>
+                          {/* Phones keep the explanation behind this button; wider screens always show it */}
+                          <button
+                            type="button"
+                            onClick={() => setInfoOpen(showInfo ? null : group.title)}
+                            aria-expanded={showInfo}
+                            aria-controls={infoId}
+                            aria-label={`How ${group.title} works`}
+                            className={cn("flex size-6 cursor-pointer items-center justify-center rounded-full transition sm:hidden", showInfo ? "bg-[#0185B6] text-white" : "text-[#0185B6] hover:bg-[#0185B6]/10")}
+                          >
+                            <Info className="size-3.5" aria-hidden/>
+                          </button>
+                        </div>
+                        <p id={infoId} className={cn("mt-0.5 text-xs leading-relaxed text-slate-500", showInfo ? "block" : "hidden sm:block")}>
                           {MARKET_DESCRIPTIONS[group.groupCode] || "Pick from this market to add it to your accumulator."}
                         </p>
                       </div>
@@ -354,15 +389,20 @@ function AccumulatorPage() {
                       )}
                     </div>
 
-                    <div className="space-y-3">
+                    <div className="space-y-2.5 sm:space-y-3">
                       {group.rows.map(row => (
                         <div key={row.key}>
                           {row.heading && (
-                            <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400">{row.heading}</p>
+                            <p className="mb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 sm:mb-1.5 sm:text-[11px]">{row.heading}</p>
                           )}
-                          <div className={cn("grid gap-2", row.compact
-                            ? "grid-cols-[repeat(auto-fill,minmax(4.25rem,1fr))]"
-                            : "grid-cols-[repeat(auto-fit,minmax(8rem,1fr))]")}>
+                          {/* On phones a row of up to 8 short choices (10 … 80) sits on one line */}
+                          <div
+                            style={row.compact && row.choices.length <= 8 ? {'--n': row.choices.length} as CSSProperties : undefined}
+                            className={cn("grid gap-1.5 sm:gap-2", row.compact
+                              ? row.choices.length <= 8
+                                ? "grid-cols-[repeat(var(--n),minmax(0,1fr))] sm:grid-cols-[repeat(auto-fill,minmax(4.25rem,1fr))]"
+                                : "grid-cols-[repeat(auto-fill,minmax(3.25rem,1fr))] sm:grid-cols-[repeat(auto-fill,minmax(4.25rem,1fr))]"
+                              : "grid-cols-[repeat(auto-fit,minmax(8rem,1fr))]")}>
                             {row.choices.map(({betType: bt, label, fullLabel}) => {
                               const isSelected = accumulatorLegs.some(l => l.betType.betTypeID === bt.betTypeID)
                               const limit = limitFor(bt)
@@ -377,7 +417,8 @@ function AccumulatorPage() {
                                   title={limit ? `${fullLabel}: limit reached for this market` : fullLabel}
                                   onClick={() => toggleLeg(bt, row)}
                                   className={cn(
-                                    "relative flex min-h-[3.5rem] cursor-pointer flex-col items-center justify-center gap-1 rounded-2xl border px-2 py-2 text-center transition-all",
+                                    "relative flex min-h-[3rem] min-w-0 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-xl border px-0.5 py-1.5 text-center transition-all sm:min-h-[3.5rem] sm:gap-1 sm:rounded-2xl sm:px-2 sm:py-2",
+                                    !row.compact && "px-2",
                                     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0185B6] focus-visible:ring-offset-2",
                                     isSelected
                                       ? "border-[#0A4B7F] bg-[#0A4B7F] text-white shadow-md shadow-[#0A4B7F]/30"
@@ -391,14 +432,16 @@ function AccumulatorPage() {
                                       <Check className="size-2.5" strokeWidth={4}/>
                                     </span>
                                   )}
-                                  <span className={cn("font-semibold leading-tight", row.compact ? "font-montserrat text-sm font-extrabold" : "text-xs sm:text-[13px]")}>
+                                  <span className={cn("font-semibold leading-tight", row.compact ? "font-montserrat text-[13px] font-extrabold sm:text-sm" : "text-xs sm:text-[13px]")}>
                                     {label}
                                   </span>
                                   <span className={cn(
-                                    "inline-flex items-center gap-0.5 rounded-full px-2 text-[11px] font-black tabular-nums",
+                                    "inline-flex items-center gap-0.5 rounded-full text-[10px] font-black tabular-nums sm:px-2 sm:text-[11px]",
+                                    row.compact ? "px-1" : "px-2",
                                     isSelected ? "bg-[#FFF100] text-[#0A4B7F]" : limit ? "bg-transparent" : "bg-[#0185B6]/10 text-[#0185B6]"
                                   )}>
-                                    {limit && <Lock className="size-2.5" aria-hidden/>}
+                                    {/* No room for the lock on the narrow phone tiles; the dashed tile says it there */}
+                                    {limit && <Lock className={cn("size-2.5", row.compact && "max-sm:hidden")} aria-hidden/>}
                                     {odds}
                                   </span>
                                 </button>
@@ -415,10 +458,13 @@ function AccumulatorPage() {
               )}
             </div>
 
-            {/* Right: the slip */}
-            <div
+            {/* Right: the slip. On phones it is a sheet opened from the bar at the bottom. */}
+            <SlipSheet
               id="accumulatorSlipSection"
-              className="scroll-mt-24 lg:sticky lg:top-24 lg:col-span-4 lg:-mx-2 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:px-2 lg:pb-4 lg:[scrollbar-width:thin]"
+              title="Accumulator slip"
+              open={slipOpen}
+              onClose={() => setSlipOpen(false)}
+              className="lg:sticky lg:top-24 lg:col-span-4 lg:-mx-2 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:px-2 lg:pb-4 lg:[scrollbar-width:thin]"
             >
               <div className="overflow-hidden rounded-3xl bg-white shadow-[0_24px_50px_-24px_rgba(10,75,127,0.7)] ring-1 ring-slate-200/70">
                 <div className="relative flex items-center justify-between gap-3 overflow-hidden bg-gradient-to-br from-[#0A4B7F] to-[#0185B6] px-4 py-3.5 text-white">
@@ -600,32 +646,48 @@ function AccumulatorPage() {
                   </div>
                 </div>
               </div>
-            </div>
+            </SlipSheet>
           </div>
           <BookedTicketDialog ticketId={bookedTicketId} onClose={() => setBookedTicketId(null)} />
 
-          {/* Phone bar: the slip at a glance */}
-          {accumulatorLegs.length > 0 && (
-            <div className="fixed bottom-16 left-3 right-3 z-30 lg:hidden">
-              <div className="flex items-center justify-between gap-3 rounded-2xl bg-[#0A4B7F]/95 px-4 py-3 text-white shadow-2xl ring-1 ring-white/20 backdrop-blur-md">
+          {/* Phone bar: the slip at a glance, and the ticket can be placed from here once it is ready */}
+          {accumulatorLegs.length > 0 && !(slipOpen && !wide) && (
+            <div className="fixed bottom-[4.5rem] left-3 right-3 z-30 md:bottom-4 md:left-1/2 md:right-auto md:w-full md:max-w-xl md:-translate-x-1/2 lg:hidden">
+              <div className="flex items-center justify-between gap-2 rounded-2xl bg-[#0A4B7F] py-2.5 pl-4 pr-2.5 text-white shadow-2xl ring-1 ring-white/20">
                 <div className="min-w-0">
-                  <p className="text-[11px] font-semibold text-cyan-200">
-                    {accumulatorLegs.length} {accumulatorLegs.length === 1 ? 'Leg' : 'Legs'} · {totalOdds.toFixed(2)}× Odds
+                  <p className="truncate text-[11px] font-semibold text-cyan-200 tabular-nums">
+                    {accumulatorLegs.length} {accumulatorLegs.length === 1 ? 'leg' : 'legs'} · {totalOdds.toFixed(2)}× · {voucher ? 'free ticket' : `₦${stakeAmount.toLocaleString()}`}
                   </p>
-                  <p className="truncate text-sm font-black text-[#FFF100] tabular-nums">
-                    {legsShort > 0 ? `Add ${legsShort} more to play` : `Win ${formatCurrency(potentialWin)}`}
+                  <p className={cn("truncate text-sm font-black tabular-nums", canPlace ? "text-[#FFF100]" : "text-white")}>
+                    {barNote}
                   </p>
                 </div>
-                <Button
-                  type="button"
-                  size="sm"
-                  onClick={() =>
-                    document.getElementById("accumulatorSlipSection")?.scrollIntoView({ behavior: "smooth", block: "start" })
-                  }
-                  className="shrink-0 rounded-full bg-[#FFF100] px-4 text-xs font-black text-[#0A4B7F] hover:bg-[#ffe84a]"
-                >
-                  Review Slip
-                </Button>
+                <div className="flex shrink-0 items-center gap-1.5">
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={() => setSlipOpen(true)}
+                    className={cn(
+                      "rounded-full px-3.5 text-xs font-black",
+                      canPlace
+                        ? "bg-white/10 text-white ring-1 ring-white/30 hover:bg-white/20"
+                        : "bg-[#FFF100] text-[#0A4B7F] hover:bg-[#ffe84a]"
+                    )}
+                  >
+                    {canPlace ? 'Slip' : 'Review Slip'}
+                  </Button>
+                  {canPlace && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      onClick={handlePlaceBet}
+                      disabled={loading || bookingLoading}
+                      className="rounded-full bg-[#FFF100] px-4 text-xs font-black text-[#0A4B7F] hover:bg-[#ffe84a] disabled:opacity-60"
+                    >
+                      {loading ? 'Placing...' : 'Place Bet'}
+                    </Button>
+                  )}
+                </div>
               </div>
             </div>
           )}

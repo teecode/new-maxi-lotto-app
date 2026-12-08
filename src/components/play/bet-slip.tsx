@@ -225,14 +225,15 @@ const BetSlip = ({
     }
 
 
-    // Scroll to games list after adding
+    // Scroll to games list after adding (wide screens; on phones the sheet closes instead)
     setTimeout(() => {
       document.getElementById("gamesListSection")?.scrollIntoView({ behavior: "smooth", block: "nearest" })
     }, 300)
   }
 
+  // The stake per line stays for the next bet (it is shown with its total before that bet is added);
+  // the bet mode goes back to Normal so a Machine or Double Chance bet is never repeated by accident.
   const resetBetSlip = () => {
-    setStake(0)
     setMaxWinning(0)
     setAgainstBalls([])
     setSelectedBalls([])

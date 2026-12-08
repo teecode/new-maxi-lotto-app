@@ -6,7 +6,7 @@ import useAuthStore from "@/store/authStore"
 import {useBetStore} from "@/store/bet-store.ts"
 import type {BetList, BetType, Game} from "@/types/game"
 import {Eraser, Gift, Info, Shuffle, Star, Ticket, X} from "lucide-react"
-import {useEffect, useMemo, useState} from "react"
+import {useEffect, useMemo, useRef, useState} from "react"
 import {toast} from "sonner"
 import {useFetchFavouriteBalls} from "@/hooks/useUserProfile"
 import BetSlip from '@/components/play/bet-slip'
@@ -16,6 +16,7 @@ import DrawPicker from '@/components/play/draw-picker'
 import PickBall from '@/components/play/pick-ball'
 import StepLabel from '@/components/play/step-label'
 import WalletChip from '@/components/play/wallet-chip'
+import SlipSheet, {useWideScreen} from '@/components/play/slip-sheet'
 import VoucherPicker from '@/components/play/voucher-picker'
 import {useRuleNames} from '@/components/bonus/voucher-card'
 import {useMyVouchers, useRefreshBonuses} from '@/hooks/useBonusPromotions'
@@ -35,14 +36,6 @@ export const Route = createFileRoute('/_layout/play')({
 })
 
 const ALL_NUMBERS = Array.from({length: 90}, (_, i) => i + 1)
-
-/** Phones have the slip below the board; on wide screens it sits beside it and the page should not jump. */
-const scrollToSlipOnPhone = () => {
-  if (typeof window === 'undefined' || window.matchMedia('(min-width: 1024px)').matches) return
-  setTimeout(() => {
-    document.getElementById("betSlipSection")?.scrollIntoView({behavior: "smooth", block: "start"})
-  }, 300)
-}
 
 /** How many numbers a quick pick chooses: the bet's exact count, or the smallest perm that is more than one line. */
 const quickPickCount = (betType: BetType) =>
@@ -77,6 +70,9 @@ function RouteComponent() {
   const [isMainBall, setIsMainBall] = useState<boolean>(true)
   const [selectedBetType, setSelectedBetType] = useState<BetType | null>(null)
   const [openDialog, setOpenDialog] = useState<boolean>(false)
+  // Phones and tablets: the slip is a sheet over the board, opened from the bar at the bottom
+  const [slipOpen, setSlipOpen] = useState(false)
+  const wide = useWideScreen()
 
   const {betsList, selectedGame, addBet, removeBet, clearBets, setSelectedGame, setBetsList} = useBetStore()
   const {isAuthenticated, minimalUser: user, syncUser} = useAuthStore(state => state)
@@ -171,14 +167,19 @@ function RouteComponent() {
           selectedBetType.maximumNumberOfBalls > 1 ? 's' : ''
         } on selected bet type`
       )
-      scrollToSlipOnPhone()
       return
     }
 
-    setCurrent([...current, ball])
+    const next = [...current, ball]
+    setCurrent(next)
 
-    // On a phone, go to the slip once the bet has all the numbers it can take
-    if (ballLength === selectedBetType.maximumNumberOfBalls) scrollToSlipOnPhone()
+    // On a phone, bring up the stake once the bet has every number it can take and nothing else is missing
+    if (ballLength === selectedBetType.maximumNumberOfBalls && !wide) {
+      const main = isMainBall ? next : selectedBalls
+      const against = isMainBall ? againstBalls : next
+      const complete = main.length >= selectedBetType.minimumNumberOfBalls && (selectedBetType.nap !== 'AGS' || against.length > 0)
+      if (complete) window.setTimeout(() => setSlipOpen(true), 350)
+    }
   }
 
   // Quick pick: a random set of the right size, from all numbers or only the even or odd ones
@@ -285,27 +286,43 @@ function RouteComponent() {
   const pickedCount = selectedBalls.length + againstBalls.length
   const building = !!selectedBetType && pickedCount > 0
 
+  // What the bet still needs before it can take a stake (shown in the phone bar)
+  const numbersShort = !selectedBetType ? 0 : Math.max(0, selectedBetType.minimumNumberOfBalls - selectedBalls.length)
+  const needsAgainst = isAgainstType && againstBalls.length === 0
+  const readyForStake = building && numbersShort === 0 && !needsAgainst
+
+  // Adding a bet closes the sheet: the board is where the next bet starts, and the bar now shows the ticket
+  const betCount = useRef(betsList.length)
+  useEffect(() => {
+    if (betsList.length > betCount.current) setSlipOpen(false)
+    betCount.current = betsList.length
+  }, [betsList.length])
+  // Nothing left to show (last number removed, ticket placed or cleared)
+  useEffect(() => {
+    if (!building && betsList.length === 0) setSlipOpen(false)
+  }, [building, betsList.length])
+
   return (
     <>
-      <section className="relative overflow-x-clip bg-gradient-to-b from-[#0A4B7F] via-[#0185B6] to-[#01B1A8] pt-24 pb-40 sm:pt-28 lg:pb-16 min-h-screen">
-        {/* Soft light behind the board */}
-        <div aria-hidden className="pointer-events-none absolute -left-32 top-10 size-96 rounded-full bg-[#01B1A8]/30 blur-3xl"/>
-        <div aria-hidden className="pointer-events-none absolute -right-24 top-64 size-[28rem] rounded-full bg-[#FFF100]/10 blur-3xl"/>
+      <section className="relative overflow-x-clip bg-gradient-to-b from-[#0A4B7F] via-[#0185B6] to-[#01B1A8] pt-20 pb-40 sm:pt-28 lg:pb-16 min-h-screen">
+        {/* Soft light behind the board (not on phones: big blurred layers cost scrolling smoothness there) */}
+        <div aria-hidden className="pointer-events-none absolute -left-32 top-10 hidden size-96 rounded-full bg-[#01B1A8]/30 blur-3xl sm:block"/>
+        <div aria-hidden className="pointer-events-none absolute -right-24 top-64 hidden size-[28rem] rounded-full bg-[#FFF100]/10 blur-3xl sm:block"/>
 
         <div className="container relative mx-auto px-4">
           {/* Title and wallet */}
-          <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
-            <div>
-              <p className="text-[11px] font-black uppercase tracking-[0.22em] text-[#FFF100]">5/90 Lotto</p>
-              <h1 className="font-montserrat text-3xl font-black tracking-tight text-white sm:text-4xl">Play 5/90</h1>
-              <p className="mt-1 text-sm text-white/80">Pick a draw, choose your numbers and add them to your ticket.</p>
+          <div className="mb-3 flex items-center justify-between gap-3 sm:mb-5 sm:flex-wrap sm:items-end">
+            <div className="min-w-0">
+              <p className="hidden text-[11px] font-black uppercase tracking-[0.22em] text-[#FFF100] sm:block">5/90 Lotto</p>
+              <h1 className="font-montserrat text-2xl font-black tracking-tight text-white sm:text-4xl">Play 5/90</h1>
+              <p className="mt-1 hidden text-sm text-white/80 sm:block">Pick a draw, choose your numbers and add them to your ticket.</p>
             </div>
             {isAuthenticated && user && <WalletChip user={user}/>}
           </div>
 
           {/* Arrived from "Play it now" on a free ticket */}
           {linkedVoucher && betsList.length === 0 && (
-            <div className="mb-5 flex items-start gap-3 rounded-2xl bg-white/95 p-4 shadow-lg ring-1 ring-white/50">
+            <div className="mb-4 flex items-start gap-3 rounded-2xl bg-white/95 p-3 shadow-lg ring-1 ring-white/50 sm:mb-5 sm:p-4">
               <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FFF100] text-[#0A4B7F]">
                 <Gift className="h-5 w-5" aria-hidden/>
               </span>
@@ -320,7 +337,7 @@ function RouteComponent() {
           )}
 
           {/* 1. The draw */}
-          <div className="mb-6">
+          <div className="mb-4 sm:mb-6">
             <DrawPicker
               heading={<StepLabel step={1} hint="Every draw closes at its time; bets go on the chosen draw.">Choose a draw</StepLabel>}
               games={sortedGames}
@@ -330,17 +347,17 @@ function RouteComponent() {
             />
           </div>
 
-          <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+          <div className="grid grid-cols-1 items-start gap-4 sm:gap-6 lg:grid-cols-12">
             {/* Left: bet type and the number board */}
-            <div className="space-y-5 lg:col-span-8">
+            <div className="space-y-3 sm:space-y-5 lg:col-span-8">
               {/* 2. Bet type */}
-              <div id="betTypeSelect" className="rounded-3xl bg-white p-4 shadow-xl shadow-[#0A4B7F]/20 ring-1 ring-white/70 sm:p-5">
-                <StepLabel step={2} tone="light" className="mb-3">Choose a bet type</StepLabel>
+              <div id="betTypeSelect" className="rounded-3xl bg-white p-3 shadow-xl shadow-[#0A4B7F]/20 ring-1 ring-white/70 sm:p-5">
+                <StepLabel step={2} tone="light" className="mb-2.5 sm:mb-3">Choose a bet type</StepLabel>
                 {betTypes && betTypes.length > 0 ? (
                   <div
                     role="radiogroup"
                     aria-label="Bet type"
-                    className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
+                    className="no-scrollbar -mx-3 flex gap-2 overflow-x-auto px-3 pb-1 pr-10 [mask-image:linear-gradient(to_right,#000_86%,transparent)] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0 sm:[mask-image:none]"
                   >
                     {betTypes.map((bt) => {
                       const active = selectedBetType?.betTypeID === bt.betTypeID
@@ -374,7 +391,7 @@ function RouteComponent() {
                   </div>
                 )}
                 {selectedBetType && (
-                  <p className="mt-3 flex items-start gap-2 rounded-2xl bg-[#0185B6]/[0.07] px-3 py-2.5 text-xs leading-relaxed text-slate-600">
+                  <p className="mt-2.5 flex items-start gap-2 rounded-2xl bg-[#0185B6]/[0.07] px-3 py-2 text-[11px] leading-relaxed text-slate-600 sm:mt-3 sm:py-2.5 sm:text-xs">
                     <Info className="mt-0.5 size-3.5 shrink-0 text-[#0185B6]" aria-hidden/>
                     <span><strong className="text-[#0A4B7F]">{selectedBetType.napDescription || selectedBetType.code}:</strong> {betTypeRule(selectedBetType)}</span>
                   </p>
@@ -382,25 +399,39 @@ function RouteComponent() {
               </div>
 
               {/* 3. Numbers */}
-              <div className="rounded-3xl bg-white p-4 shadow-xl shadow-[#0A4B7F]/20 ring-1 ring-white/70 sm:p-5">
-                <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+              <div className="rounded-3xl bg-white p-3 shadow-xl shadow-[#0A4B7F]/20 ring-1 ring-white/70 sm:p-5">
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 sm:mb-4">
                   <StepLabel step={3} tone="light">Pick your numbers</StepLabel>
-                  {selectedBetType ? (
-                    <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-600 tabular-nums">
-                      {isAgainstType
-                        ? `Main ${selectedBalls.length} · Against ${againstBalls.length}`
-                        : `${selectedBalls.length} of ${selectedBetType.minimumNumberOfBalls === selectedBetType.maximumNumberOfBalls
-                          ? selectedBetType.maximumNumberOfBalls
-                          : `${selectedBetType.minimumNumberOfBalls}–${selectedBetType.maximumNumberOfBalls}`} picked`}
-                    </span>
-                  ) : (
-                    <span className="text-xs font-semibold text-amber-700">Choose a bet type first</span>
-                  )}
+                  <div className="ml-auto flex items-center gap-2">
+                    {selectedBetType ? (
+                      <span className="rounded-full bg-slate-100 px-2.5 py-1 text-[11px] font-bold text-slate-600 tabular-nums sm:px-3 sm:text-xs">
+                        {isAgainstType
+                          ? `Main ${selectedBalls.length} · Against ${againstBalls.length}`
+                          : <>
+                            {selectedBalls.length} of {selectedBetType.minimumNumberOfBalls === selectedBetType.maximumNumberOfBalls
+                              ? selectedBetType.maximumNumberOfBalls
+                              : `${selectedBetType.minimumNumberOfBalls}–${selectedBetType.maximumNumberOfBalls}`}
+                            <span className="hidden sm:inline"> picked</span>
+                          </>}
+                      </span>
+                    ) : (
+                      <span className="text-xs font-semibold text-amber-700">Choose a bet type first</span>
+                    )}
+                    <button
+                      type="button"
+                      onClick={clearSelection}
+                      disabled={pickedCount === 0}
+                      aria-label="Clear numbers"
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-full px-2 py-1 text-xs font-bold text-slate-500 ring-1 ring-slate-200 transition hover:bg-red-50 hover:text-red-600 hover:ring-red-200 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-slate-500 disabled:hover:ring-slate-200 sm:px-3"
+                    >
+                      <Eraser className="size-3.5" aria-hidden/> <span className="hidden sm:inline">Clear</span>
+                    </button>
+                  </div>
                 </div>
 
                 {/* Main / Against: only for against bets */}
                 {isAgainstType && (
-                  <div className="mb-4 grid grid-cols-2 gap-1 rounded-2xl bg-slate-100 p-1">
+                  <div className="mb-3 grid grid-cols-2 gap-1 rounded-2xl bg-slate-100 p-1 sm:mb-4">
                     <button
                       type="button"
                       aria-pressed={isMainBall}
@@ -423,7 +454,7 @@ function RouteComponent() {
                 )}
 
                 {/* Shortcuts */}
-                <div className="mb-4 flex flex-wrap items-center gap-2">
+                <div className="mb-3 flex flex-wrap items-center gap-2 sm:mb-4">
                   <div className="inline-flex overflow-hidden rounded-xl ring-1 ring-[#0185B6]/25">
                     <button
                       type="button"
@@ -447,21 +478,14 @@ function RouteComponent() {
                       onClick={() => setOpenDialog(true)}
                       className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-amber-50 px-3 py-2 text-xs font-bold text-amber-800 ring-1 ring-amber-200 transition hover:bg-amber-100"
                     >
-                      <Star className="size-3.5 fill-amber-400 text-amber-500" aria-hidden/> Favourites
+                      {/* The narrowest phones get just the star, so the shortcuts stay on one line */}
+                      <Star className="size-3.5 fill-amber-400 text-amber-500" aria-hidden/> <span className="max-[379px]:sr-only">Favourites</span>
                     </button>
                   )}
-                  <button
-                    type="button"
-                    onClick={clearSelection}
-                    disabled={pickedCount === 0}
-                    className="ml-auto inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold text-slate-500 ring-1 ring-slate-200 transition hover:bg-red-50 hover:text-red-600 hover:ring-red-200 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-slate-500 disabled:hover:ring-slate-200"
-                  >
-                    <Eraser className="size-3.5" aria-hidden/> Clear
-                  </button>
                 </div>
 
-                {/* The board */}
-                <div className="grid grid-cols-5 justify-items-center gap-x-2 gap-y-2.5 sm:grid-cols-10 sm:gap-x-2.5 sm:gap-y-3">
+                {/* The board: ten to a row everywhere, so on a phone all 90 fit on one screen */}
+                <div className="grid grid-cols-10 justify-items-center gap-x-1 gap-y-1.5 sm:gap-x-2.5 sm:gap-y-3">
                   {ALL_NUMBERS.map((num) => {
                     // Both sides of an against bet stay visible; a number on both shows the side being picked
                     const inMain = selectedBalls.includes(num)
@@ -484,11 +508,17 @@ function RouteComponent() {
               </div>
             </div>
 
-            {/* Right: the bet being built, then the ticket. On wide screens it stays beside the board. */}
-            <div
+            {/* Right: the bet being built, then the ticket. On wide screens it stays beside the board; on phones it is
+                a sheet opened from the bar at the bottom. */}
+            <SlipSheet
               id="betSlipSection"
-              className="scroll-mt-24 space-y-5 lg:sticky lg:top-24 lg:col-span-4 lg:-mx-2 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:px-2 lg:pb-4 lg:[scrollbar-width:thin]"
+              title={building ? 'Bet slip' : 'My Games'}
+              open={slipOpen}
+              onClose={() => setSlipOpen(false)}
+              className="space-y-3 sm:space-y-5 lg:sticky lg:top-24 lg:col-span-4 lg:-mx-2 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:px-2 lg:pb-4 lg:[scrollbar-width:thin]"
             >
+              {/* In the sheet the bet being built only shows while there is one; reviewing the ticket shows just the ticket */}
+              <div className={cn(!building && 'max-lg:hidden')}>
               <BetSlip
                 selectedBetType={selectedBetType!}
                 setSelectedBetType={setSelectedBetType}
@@ -505,6 +535,7 @@ function RouteComponent() {
                 setBankerBalls={() => {}}
                 isMainBall={isMainBall}
               />
+              </div>
 
               {/* My Games: the ticket */}
               {betsList.length > 0 && (
@@ -618,7 +649,7 @@ function RouteComponent() {
                   </div>
                 </div>
               )}
-            </div>
+            </SlipSheet>
           </div>
 
           {favoriteBalls && (
@@ -649,14 +680,23 @@ function RouteComponent() {
             }}
           />
 
-          {/* Phone bar: the numbers being picked, or the ticket ready to place */}
-          {(building || betsList.length > 0) && (
-            <div className="fixed bottom-16 left-3 right-3 z-30 lg:hidden">
-              <div className="flex items-center justify-between gap-3 rounded-2xl bg-[#0A4B7F]/95 px-4 py-3 text-white shadow-2xl ring-1 ring-white/20 backdrop-blur-md">
+          {/* Phone bar: the numbers being picked, or the ticket ready to place. Above the site's bottom menu, which
+              phones have and tablets do not. */}
+          {(building || betsList.length > 0) && !(slipOpen && !wide) && (
+            <div className="fixed bottom-[4.5rem] left-3 right-3 z-30 md:bottom-4 md:left-1/2 md:right-auto md:w-full md:max-w-xl md:-translate-x-1/2 lg:hidden">
+              <div className="flex items-center justify-between gap-3 rounded-2xl bg-[#0A4B7F] px-4 py-2.5 text-white shadow-2xl ring-1 ring-white/20">
                 {building ? (
                   <>
                     <div className="min-w-0">
-                      <p className="text-[11px] font-semibold text-cyan-200">{selectedBetType?.code} · {pickedCount} {pickedCount === 1 ? 'number' : 'numbers'}</p>
+                      <p className="truncate text-[11px] font-semibold text-cyan-200">
+                        {selectedBetType?.code} · {pickedCount} {pickedCount === 1 ? 'number' : 'numbers'}
+                        {!readyForStake && (
+                          <span className="font-bold text-[#FFF100]">
+                            {' · '}{numbersShort > 0 ? `pick ${numbersShort} more` : 'now pick Against'}
+                          </span>
+                        )}
+                        {readyForStake && betsList.length > 0 && <span className="text-white/70"> · {betsList.length} on ticket</span>}
+                      </p>
                       <div className="mt-1 flex items-center gap-1 overflow-hidden">
                         {selectedBalls.slice(0, 6).map((ball) => (
                           <span key={ball} className="flex size-6 shrink-0 items-center justify-center rounded-full bg-[#0185B6] text-[10px] font-black ring-1 ring-white/40">{ball}</span>
@@ -670,8 +710,13 @@ function RouteComponent() {
                     <Button
                       type="button"
                       size="sm"
-                      onClick={() => document.getElementById("betSlipSection")?.scrollIntoView({behavior: "smooth", block: "start"})}
-                      className="shrink-0 rounded-full bg-[#FFF100] px-4 text-xs font-black text-[#0A4B7F] hover:bg-[#ffe84a]"
+                      onClick={() => setSlipOpen(true)}
+                      className={cn(
+                        "shrink-0 rounded-full px-4 text-xs font-black",
+                        readyForStake
+                          ? "bg-[#FFF100] text-[#0A4B7F] hover:bg-[#ffe84a]"
+                          : "bg-white/15 text-white ring-1 ring-white/30 hover:bg-white/25"
+                      )}
                     >
                       Set stake
                     </Button>
@@ -689,9 +734,7 @@ function RouteComponent() {
                         type="button"
                         size="sm"
                         variant="outline"
-                        onClick={() =>
-                          document.getElementById("gamesListSection")?.scrollIntoView({ behavior: "smooth", block: "center" })
-                        }
+                        onClick={() => setSlipOpen(true)}
                         className="rounded-full border-white/30 bg-white/10 text-xs font-bold text-white hover:bg-white/20 hover:text-white"
                       >
                         Review

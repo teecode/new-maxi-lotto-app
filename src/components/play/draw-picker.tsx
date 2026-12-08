@@ -55,7 +55,7 @@ export default function DrawPicker({ games, selectedGameId, onSelect, loading, h
         {heading}
         <div className="flex gap-3 overflow-hidden py-2">
         {Array.from({ length: 4 }).map((_, i) => (
-          <div key={i} className="h-[104px] w-56 shrink-0 animate-pulse rounded-2xl bg-white/20" />
+          <div key={i} className="h-[84px] w-44 shrink-0 animate-pulse rounded-2xl bg-white/20 sm:h-[104px] sm:w-56" />
         ))}
         </div>
       </div>
@@ -124,7 +124,7 @@ export default function DrawPicker({ games, selectedGameId, onSelect, loading, h
               aria-disabled={closed || undefined}
               onClick={() => !closed && onSelect(game)}
               className={cn(
-                'group relative w-[13.25rem] shrink-0 snap-start rounded-2xl p-3 text-left transition-all duration-200 sm:w-56',
+                'group relative w-[11.5rem] shrink-0 snap-start rounded-2xl p-2.5 text-left transition-all duration-200 sm:w-56 sm:p-3',
                 'focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/60',
                 active
                   ? 'bg-white shadow-[0_10px_30px_-10px_rgba(10,75,127,0.6)] ring-[3px] ring-[#FFF100]'
@@ -136,7 +136,7 @@ export default function DrawPicker({ games, selectedGameId, onSelect, loading, h
               <div className="flex items-center gap-2.5">
                 <span
                   className={cn(
-                    'flex size-10 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-[#0185B6] to-[#01B1A8] p-0.5',
+                    'flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-[10px] bg-gradient-to-br from-[#0185B6] to-[#01B1A8] p-0.5 sm:size-10 sm:rounded-xl',
                     closed && 'grayscale'
                   )}
                 >
@@ -145,7 +145,7 @@ export default function DrawPicker({ games, selectedGameId, onSelect, loading, h
                     alt=""
                     width={36}
                     height={36}
-                    className="size-9 rounded-[10px] bg-white object-cover"
+                    className="size-7 rounded-lg bg-white object-cover sm:size-9 sm:rounded-[10px]"
                   />
                 </span>
                 <span className="min-w-0 flex-1">
@@ -156,14 +156,18 @@ export default function DrawPicker({ games, selectedGameId, onSelect, loading, h
                     {drawDayLabel(game.endDateTime, now)} · {drawClockLabel(game.endDateTime)}
                   </span>
                 </span>
+                {/* A corner badge, so it takes no room from the draw time */}
                 {active && (
-                  <span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-[#FFF100] text-[#0A4B7F]" aria-hidden>
-                    <Check className="size-3.5" strokeWidth={3.5} />
+                  <span
+                    className="absolute -right-1.5 -top-1.5 flex size-5 items-center justify-center rounded-full bg-[#FFF100] text-[#0A4B7F] shadow ring-2 ring-white sm:size-6"
+                    aria-hidden
+                  >
+                    <Check className="size-3 sm:size-3.5" strokeWidth={3.5} />
                   </span>
                 )}
               </div>
 
-              <div className="mt-3 flex items-center justify-between gap-2">
+              <div className="mt-2 flex items-center justify-between gap-2 sm:mt-3">
                 {closed ? (
                   <span className="inline-flex items-center gap-1 rounded-full bg-slate-200 px-2 py-0.5 text-[11px] font-bold text-slate-500">
                     <Lock className="size-3" aria-hidden /> Closed
@@ -179,7 +183,7 @@ export default function DrawPicker({ games, selectedGameId, onSelect, loading, h
                   </span>
                 )}
                 {!closed && (
-                  <span className={cn('text-[11px] font-black uppercase tracking-wide', active ? 'text-[#0185B6]' : 'text-slate-400 group-hover:text-[#0185B6]')}>
+                  <span className={cn('hidden text-[11px] font-black uppercase tracking-wide sm:inline', active ? 'text-[#0185B6]' : 'text-slate-400 group-hover:text-[#0185B6]')}>
                     {active ? 'Playing' : 'Play'}
                   </span>
                 )}

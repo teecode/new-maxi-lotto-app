@@ -40,7 +40,7 @@ export default function PickBall({ value, state = 'idle', muted = false, size = 
         'relative flex aspect-square select-none items-center justify-center rounded-full font-montserrat font-bold tabular-nums',
         'transition-[transform,box-shadow,background-color,opacity] duration-150 ease-out',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0185B6] focus-visible:ring-offset-2',
-        mini ? 'size-8 text-xs' : 'w-full max-w-12 text-sm sm:text-base',
+        mini ? 'size-8 text-xs' : 'w-full max-w-12 text-[13px] sm:text-base',
         isPicked
           ? cn(picked[state], 'motion-safe:animate-[ball-pop_220ms_ease-out]')
           : cn(
@@ -57,10 +57,11 @@ export default function PickBall({ value, state = 'idle', muted = false, size = 
         <span aria-hidden className="pointer-events-none absolute left-[22%] top-[14%] h-[26%] w-[34%] rounded-full bg-white/45 blur-[1.5px]" />
       )}
       <span className="relative">{value}</span>
+      {/* The tick would cover too much of the small phone balls; the colour says enough there */}
       {isPicked && !mini && (
         <span
           aria-hidden
-          className="absolute -right-0.5 -top-0.5 flex size-4 items-center justify-center rounded-full bg-[#FFF100] text-[#0A4B7F] shadow ring-2 ring-white"
+          className="absolute -right-0.5 -top-0.5 hidden size-4 items-center justify-center rounded-full bg-[#FFF100] text-[#0A4B7F] shadow ring-2 ring-white sm:flex"
         >
           <Check className="size-2.5" strokeWidth={4} />
         </span>
