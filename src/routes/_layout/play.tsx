@@ -1,51 +1,29 @@
-import {createFileRoute} from '@tanstack/react-router'
-import Ball from "@/components/ball"
+import {createFileRoute, Link} from '@tanstack/react-router'
 import {Button} from "@/components/ui/button"
-import {Form, FormControl, FormField, FormItem, FormMessage} from "@/components/ui/form"
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select"
 import {useFetchDailyGames, useGetBetTypes} from "@/hooks/useGames"
 import {usePlaceBet} from "@/hooks/usePlaceBet"
 import useAuthStore from "@/store/authStore"
 import {useBetStore} from "@/store/bet-store.ts"
-import type {BetType, Game} from "@/types/game"
-import {zodResolver} from "@hookform/resolvers/zod"
-import type {EmblaOptionsType} from 'embla-carousel'
-import {Trash2Icon, Wallet, PlusCircle, Info} from "lucide-react"
+import type {BetList, BetType, Game} from "@/types/game"
+import {Eraser, Gift, Info, Shuffle, Star, Ticket, X} from "lucide-react"
 import {useEffect, useMemo, useState} from "react"
-import {useForm} from "react-hook-form"
 import {toast} from "sonner"
-import {z} from "zod"
-import {Separator} from "@/components/ui/separator"
-import {Skeleton} from "@/components/ui/skeleton"
-import {Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger} from "@/components/ui/dialog"
 import {useFetchFavouriteBalls} from "@/hooks/useUserProfile"
 import BetSlip from '@/components/play/bet-slip'
 import {BookedTicketDialog} from '@/components/play/booked-ticket-dialog'
 import {FavouriteBallDialog} from '@/components/play/favourite-ball-dialog'
-import GameCarousel from '@/components/play/game-carousel'
+import DrawPicker from '@/components/play/draw-picker'
+import PickBall from '@/components/play/pick-ball'
+import StepLabel from '@/components/play/step-label'
+import WalletChip from '@/components/play/wallet-chip'
 import VoucherPicker from '@/components/play/voucher-picker'
-import {MiniDepositWidget} from '@/components/deposit/mini-deposit-widget'
 import {useRuleNames} from '@/components/bonus/voucher-card'
 import {useMyVouchers, useRefreshBonuses} from '@/hooks/useBonusPromotions'
 import {checkVoucher, naira, ticketTypeFits} from '@/lib/bonus-words'
 import {sortGamesForPlay} from '@/lib/sort-games'
 import {isGameClosed} from '@/lib/game-time'
 import {useSureballRules} from '@/hooks/useSureballs'
-import {cn, formatCurrency} from '@/lib/utils'
-import {Gift} from 'lucide-react'
-
-const FormSchema = z.object({
-  betType: z.string().min(1, "Please select a bet type"),
-})
-
-const OPTIONS: EmblaOptionsType = {loop: true}
-
+import {cn} from '@/lib/utils'
 import { PlayWhileYouWaitDialog, type WaitPromptPayload } from '@/components/play/PlayWhileYouWaitDialog'
 import { PLAY_WHILE_YOU_WAIT_STORAGE, shouldShowPlayWhileYouWait } from '@/lib/play-while-you-wait'
 
@@ -56,15 +34,51 @@ export const Route = createFileRoute('/_layout/play')({
     search.voucher ? {voucher: String(search.voucher)} : {},
 })
 
+const ALL_NUMBERS = Array.from({length: 90}, (_, i) => i + 1)
+
+/** Phones have the slip below the board; on wide screens it sits beside it and the page should not jump. */
+const scrollToSlipOnPhone = () => {
+  if (typeof window === 'undefined' || window.matchMedia('(min-width: 1024px)').matches) return
+  setTimeout(() => {
+    document.getElementById("betSlipSection")?.scrollIntoView({behavior: "smooth", block: "start"})
+  }, 300)
+}
+
+/** How many numbers a quick pick chooses: the bet's exact count, or the smallest perm that is more than one line. */
+const quickPickCount = (betType: BetType) =>
+  betType.minimumNumberOfBalls === betType.maximumNumberOfBalls
+    ? betType.minimumNumberOfBalls
+    : Math.min(betType.maximumNumberOfBalls, betType.minimumNumberOfBalls + 1)
+
+const shuffle = <T,>(items: T[]) => {
+  const copy = [...items]
+  for (let i = copy.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [copy[i], copy[j]] = [copy[j], copy[i]]
+  }
+  return copy
+}
+
+/** One sentence on how the chosen bet type works. */
+const betTypeRule = (betType: BetType) => {
+  const pays = `pays ${betType.winFactor.toLocaleString()}× your stake`
+  if (betType.code === 'BANKER') return `Pick 1 banker number. It plays against all 89 other numbers (89 lines) and ${pays} on each winning line.`
+  if (betType.nap === 'AGS') return `Pick your main numbers, then switch to Against and pick the numbers they play against. Every main number plays every against number and ${pays} on each winning line.`
+  const n = betType.minimumNumberOfBalls
+  if (n === betType.maximumNumberOfBalls) return `Pick exactly ${n} number${n > 1 ? 's' : ''}. A win ${pays}.`
+  return `Pick ${n} to ${betType.maximumNumberOfBalls} numbers. Every group of ${n} is a line, and each winning line ${pays}.`
+}
+
+const money = (value: number) => `₦${value.toLocaleString(undefined, {maximumFractionDigits: 2})}`
+
 function RouteComponent() {
   const [selectedBalls, setSelectedBalls] = useState<number[]>([])
   const [againstBalls, setAgainstBalls] = useState<number[]>([])
   const [isMainBall, setIsMainBall] = useState<boolean>(true)
   const [selectedBetType, setSelectedBetType] = useState<BetType | null>(null)
   const [openDialog, setOpenDialog] = useState<boolean>(false)
-  const [depositOpen, setDepositOpen] = useState<boolean>(false)
 
-  const {betsList, selectedGame, addBet, removeBet, clearBets, setSelectedGame} = useBetStore()
+  const {betsList, selectedGame, addBet, removeBet, clearBets, setSelectedGame, setBetsList} = useBetStore()
   const {isAuthenticated, minimalUser: user, syncUser} = useAuthStore(state => state)
 
   const {data: betTypes} = useGetBetTypes()
@@ -105,34 +119,22 @@ function RouteComponent() {
   const voucherCheck = voucher ? checkVoucher(voucher, betsList, selectedGame, gameName, betTypeName) : null
   const linkedVoucher = search.voucher ? vouchers.find(v => String(v.id) === search.voucher) : undefined
 
-  const form = useForm<z.infer<typeof FormSchema>>({
-    resolver: zodResolver(FormSchema),
-  })
+  const isAgainstType = selectedBetType?.nap === 'AGS'
+  const activeBalls = isMainBall ? selectedBalls : againstBalls
+  const boardFull = !!selectedBetType && activeBalls.length >= selectedBetType.maximumNumberOfBalls
 
-  const betTypeId = form.watch("betType")
-
-  // Update selectedBetType when betTypeId changes
-  useEffect(() => {
-    if (betTypes && betTypeId) {
-      const betType = betTypes.find((betType) => betType.betTypeID === Number(betTypeId))
-      setSelectedBetType(betType || null)
-    } else {
-      setSelectedBetType(null)
+  // A bet type starts a fresh set of numbers on the main side
+  const chooseBetType = (betType: BetType) => {
+    if (!selectedGame) {
+      toast.error("Please select a game first")
+      return
     }
-  }, [betTypes, betTypeId])
-
-  // Watch for bet type changes and reset (following Vue logic)
-  useEffect(() => {
-    if (selectedBetType) {
-      resetBetSlip()
-
-      // If not AGS, switch to main ball and clear against
-      if (selectedBetType.nap !== 'AGS') {
-        setAgainstBalls([])
-        setIsMainBall(true)
-      }
-    }
-  }, [selectedBetType?.betTypeID])
+    if (selectedBetType?.betTypeID === betType.betTypeID) return
+    setSelectedBetType(betType)
+    setSelectedBalls([])
+    setAgainstBalls([])
+    setIsMainBall(true)
+  }
 
   // Activate against ball selection (Vue logic)
   const activateAgainstBall = () => {
@@ -154,127 +156,53 @@ function RouteComponent() {
       return
     }
 
-    if (isMainBall) {
-      // Main ball selection
-      if (selectedBalls.includes(ball)) {
-        setSelectedBalls(selectedBalls.filter(b => b !== ball))
-        return
-      }
+    const current = isMainBall ? selectedBalls : againstBalls
+    const setCurrent = isMainBall ? setSelectedBalls : setAgainstBalls
 
-      const ballLength = selectedBalls.length + 1
-      if (ballLength > selectedBetType.maximumNumberOfBalls) {
-        toast.error(
-          `Can only pick ${selectedBetType.maximumNumberOfBalls} ball${
-            selectedBetType.maximumNumberOfBalls > 1 ? 's' : ''
-          } on selected bet type`
-        )
-        // Scroll to bet slip when max reached
-        setTimeout(() => {
-          document.getElementById("betSlipSection")?.scrollIntoView({behavior: "smooth", block: "center"})
-        }, 300)
-        return
-      }
-
-      setSelectedBalls([...selectedBalls, ball])
-
-      // Scroll to bet slip when reaching maximum
-      if (ballLength === selectedBetType.maximumNumberOfBalls) {
-        setTimeout(() => {
-          document.getElementById("betSlipSection")?.scrollIntoView({behavior: "smooth", block: "center"})
-        }, 300)
-      }
-    } else {
-      // Against ball selection
-      if (againstBalls.includes(ball)) {
-        setAgainstBalls(againstBalls.filter(b => b !== ball))
-        return
-      }
-
-      const ballLength = againstBalls.length + 1
-      if (ballLength > selectedBetType.maximumNumberOfBalls) {
-        toast.error(
-          `Can only pick ${selectedBetType.maximumNumberOfBalls} ball${
-            selectedBetType.maximumNumberOfBalls > 1 ? 's' : ''
-          } on selected bet type`
-        )
-        // Scroll to bet slip when max reached
-        setTimeout(() => {
-          document.getElementById("betSlipSection")?.scrollIntoView({behavior: "smooth", block: "center"})
-        }, 300)
-        return
-      }
-
-      setAgainstBalls([...againstBalls, ball])
-
-      // Scroll to bet slip when reaching maximum
-      if (ballLength === selectedBetType.maximumNumberOfBalls) {
-        setTimeout(() => {
-          document.getElementById("betSlipSection")?.scrollIntoView({behavior: "smooth", block: "center"})
-        }, 300)
-      }
+    if (current.includes(ball)) {
+      setCurrent(current.filter(b => b !== ball))
+      return
     }
+
+    const ballLength = current.length + 1
+    if (ballLength > selectedBetType.maximumNumberOfBalls) {
+      toast.error(
+        `Can only pick ${selectedBetType.maximumNumberOfBalls} ball${
+          selectedBetType.maximumNumberOfBalls > 1 ? 's' : ''
+        } on selected bet type`
+      )
+      scrollToSlipOnPhone()
+      return
+    }
+
+    setCurrent([...current, ball])
+
+    // On a phone, go to the slip once the bet has all the numbers it can take
+    if (ballLength === selectedBetType.maximumNumberOfBalls) scrollToSlipOnPhone()
   }
 
-  // Random ball selection with random count between min and max
-  const selectRandomBalls = (pattern: 'random' | 'even' | 'odd') => {
+  // Quick pick: a random set of the right size, from all numbers or only the even or odd ones
+  const quickPick = (pattern: 'any' | 'even' | 'odd') => {
+    if (!selectedGame) {
+      toast.error("Please select a game first")
+      return
+    }
     if (!selectedBetType) {
       toast.error("Please select bet type first")
       return
     }
-
-    const max = selectedBetType.maximumNumberOfBalls
-    const min = selectedBetType.minimumNumberOfBalls
-
-    // Randomly decide how many balls to pick (between min and max)
-    const randomCount = Math.floor(Math.random() * (max - min + 1)) + min
-
-    // Create pool of available numbers based on pattern
-    let availableNumbers: number[] = []
-
-    if (pattern === 'even') {
-      // All even numbers from 2 to 90
-      availableNumbers = Array.from({length: 45}, (_, i) => (i + 1) * 2)
-    } else if (pattern === 'odd') {
-      // All odd numbers from 1 to 89
-      availableNumbers = Array.from({length: 45}, (_, i) => i * 2 + 1)
-    } else {
-      // All numbers from 1 to 90
-      availableNumbers = Array.from({length: 90}, (_, i) => i + 1)
-    }
-
-    // Shuffle and pick random count
-    const shuffled = availableNumbers.sort(() => Math.random() - 0.5)
-    const selectedNumbers = shuffled.slice(0, randomCount)
-
-    if (isMainBall) {
-      setSelectedBalls(selectedNumbers)
-    } else {
-      setAgainstBalls(selectedNumbers)
-    }
+    const otherSide = isMainBall ? againstBalls : selectedBalls
+    const pool = ALL_NUMBERS.filter((n) =>
+      (pattern === 'any' || (pattern === 'even' ? n % 2 === 0 : n % 2 === 1)) && !otherSide.includes(n))
+    const picks = shuffle(pool).slice(0, quickPickCount(selectedBetType)).sort((a, b) => a - b)
+    if (isMainBall) setSelectedBalls(picks)
+    else setAgainstBalls(picks)
   }
-
-  // Quick pick
-  const handleQuickPick = () => selectRandomBalls('random')
 
   // Clear selection
   const clearSelection = () => {
     setSelectedBalls([])
     setAgainstBalls([])
-  }
-
-  // Reset bet slip
-  const resetBetSlip = () => {
-    setSelectedBalls([])
-    setAgainstBalls([])
-  }
-
-  // Reset all games
-  // @ts-ignore
-  const resetAllGames = () => {
-    resetBetSlip()
-    form.setValue("betType", "", {shouldValidate: false})
-    setSelectedBetType(null)
-    clearBets()
   }
 
   // Handle place bet
@@ -332,71 +260,49 @@ function RouteComponent() {
     toast.success("Cart cleared successfully!")
   }
 
+  // A ticket is for one draw: switching draws empties My Games, with a way back
   const handleSelectedGame = (game: Game) => {
-    if (game) {
-      setSelectedGame(game)
-      form.setValue("betType", "", {shouldValidate: false})
-      setSelectedBetType(null)
-      setSelectedBalls([])
-      setAgainstBalls([])
+    if (!game || game.gameID === selectedGame?.gameID) return
+    const previousGame = selectedGame
+    const previousBets: BetList[] = betsList
+    setSelectedGame(game)
+    if (previousBets.length > 0 && previousGame) {
       clearBets()
-      const betTypeSelect = document.getElementById("betTypeSelect")
-      betTypeSelect?.scrollIntoView({behavior: "smooth"})
+      toast(`Now playing ${game.gameName}`, {
+        description: `Your ${previousBets.length} ${previousBets.length === 1 ? 'bet' : 'bets'} for ${previousGame.gameName} ${previousBets.length === 1 ? 'was' : 'were'} removed.`,
+        action: {
+          label: 'Undo',
+          onClick: () => {
+            setSelectedGame(previousGame)
+            setBetsList(previousBets)
+          },
+        },
+      })
     }
   }
 
-  const handleResetBetSlips = () => {
-    form.setValue("betType", "", {shouldValidate: false})
-    setSelectedBalls([])
-    setAgainstBalls([])
-    const betTypeSelect = document.getElementById("betTypeSelect")
-    betTypeSelect?.scrollIntoView({behavior: "smooth"})
-  }
-
-  // Handle pattern selection (All/Even/Odd) with random count
-  const handleSelectPattern = (pattern: "all" | "even" | "odd") => {
-    if (!selectedGame) {
-      toast.error("Please select a game first")
-      return
-    }
-
-    if (!selectedBetType) {
-      toast.error("Please select bet type first")
-      return
-    }
-
-    const max = selectedBetType.maximumNumberOfBalls
-    const min = selectedBetType.minimumNumberOfBalls
-
-    // Randomly decide how many balls to pick (between min and max)
-    const randomCount = Math.floor(Math.random() * (max - min + 1)) + min
-
-    // Create pool of available numbers based on pattern
-    let numbers: number[] = []
-
-    if (pattern === "all") {
-      numbers = Array.from({length: 90}, (_, i) => i + 1)
-    } else if (pattern === "even") {
-      numbers = Array.from({length: 45}, (_, i) => (i + 1) * 2)
-    } else {
-      numbers = Array.from({length: 45}, (_, i) => i * 2 + 1)
-    }
-
-    // Shuffle and pick random count
-    const shuffled = numbers.sort(() => Math.random() - 0.5)
-    const limited = shuffled.slice(0, randomCount)
-
-    if (isMainBall) {
-      setSelectedBalls(limited)
-    } else {
-      setAgainstBalls(limited)
-    }
-  }
+  const totalStake = betsList.reduce((sum, bet) => sum + bet.stake, 0)
+  const pickedCount = selectedBalls.length + againstBalls.length
+  const building = !!selectedBetType && pickedCount > 0
 
   return (
     <>
-      <section className="pt-24 sm:pt-28 pb-20 sm:pb-16 min-h-screen bg-gradient-to-b from-[#01B1A8] to-[#0185B6]">
-        <div className="container mx-auto px-4">
+      <section className="relative overflow-x-clip bg-gradient-to-b from-[#0A4B7F] via-[#0185B6] to-[#01B1A8] pt-24 pb-40 sm:pt-28 lg:pb-16 min-h-screen">
+        {/* Soft light behind the board */}
+        <div aria-hidden className="pointer-events-none absolute -left-32 top-10 size-96 rounded-full bg-[#01B1A8]/30 blur-3xl"/>
+        <div aria-hidden className="pointer-events-none absolute -right-24 top-64 size-[28rem] rounded-full bg-[#FFF100]/10 blur-3xl"/>
+
+        <div className="container relative mx-auto px-4">
+          {/* Title and wallet */}
+          <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <p className="text-[11px] font-black uppercase tracking-[0.22em] text-[#FFF100]">5/90 Lotto</p>
+              <h1 className="font-montserrat text-3xl font-black tracking-tight text-white sm:text-4xl">Play 5/90</h1>
+              <p className="mt-1 text-sm text-white/80">Pick a draw, choose your numbers and add them to your ticket.</p>
+            </div>
+            {isAuthenticated && user && <WalletChip user={user}/>}
+          </div>
+
           {/* Arrived from "Play it now" on a free ticket */}
           {linkedVoucher && betsList.length === 0 && (
             <div className="mb-5 flex items-start gap-3 rounded-2xl bg-white/95 p-4 shadow-lg ring-1 ring-white/50">
@@ -412,485 +318,308 @@ function RouteComponent() {
               </div>
             </div>
           )}
-          {/* Game Carousel */}
-          {gamesLoading ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-4">
-              {Array.from({length: 3}).map((_, i) => (
-                <Skeleton key={i} className="h-32 w-full rounded-2xl bg-white/20" />
-              ))}
-            </div>
-          ) : sortedGames.length > 0 ? (
-            <GameCarousel
-              handleSelectedGame={handleSelectedGame}
+
+          {/* 1. The draw */}
+          <div className="mb-6">
+            <DrawPicker
+              heading={<StepLabel step={1} hint="Every draw closes at its time; bets go on the chosen draw.">Choose a draw</StepLabel>}
               games={sortedGames}
-              options={OPTIONS}
+              selectedGameId={selectedGame?.gameID}
+              onSelect={handleSelectedGame}
+              loading={gamesLoading}
             />
-          ) : null}
-          <Separator className="my-4 opacity-30"/>
+          </div>
 
-          <Form {...form}>
-            <form onSubmit={form.handleSubmit(() => {
-            })}>
-              {/* Header + Wallet + Bet Type Selector */}
-              <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 mb-5">
-                <div className="flex flex-wrap items-center gap-3">
-                  <h1 className="text-2xl md:text-3xl font-bold text-white flex items-center gap-2">
-                    <span className="w-1 h-8 bg-[#FFF100] rounded-full"></span>
-                    Play 5/90
-                  </h1>
-                  {isAuthenticated && user && (
-                    <Dialog open={depositOpen} onOpenChange={setDepositOpen}>
-                      <div className="inline-flex items-center gap-2 rounded-full bg-white/15 border border-white/25 px-3.5 py-1.5 text-xs font-bold text-white backdrop-blur-sm">
-                        <Wallet className="w-3.5 h-3.5 text-[#FFF100]" />
-                        <span className="tabular-nums">{formatCurrency(user.walletBalance ?? 0)}</span>
-                        <DialogTrigger asChild>
-                          <button
-                            type="button"
-                            className="inline-flex items-center gap-1 rounded-full bg-[#FFF100] text-[#0A4B7F] px-2.5 py-0.5 text-[11px] font-black hover:bg-[#ffe84a] transition-colors cursor-pointer"
-                          >
-                            <PlusCircle className="w-3 h-3" /> Top Up
-                          </button>
-                        </DialogTrigger>
-                      </div>
-                      <DialogContent className="sm:max-w-md p-0 border-0 bg-transparent shadow-none">
-                        <DialogHeader className="sr-only">
-                          <DialogTitle>Quick Wallet Deposit</DialogTitle>
-                        </DialogHeader>
-                        <MiniDepositWidget user={user} onSuccess={() => setDepositOpen(false)} />
-                      </DialogContent>
-                    </Dialog>
-                  )}
-                </div>
-
-                <FormField
-                  control={form.control}
-                  name="betType"
-                  render={({field}) => (
-                    <FormItem id="betTypeSelect" className="w-full sm:w-auto flex-shrink-0">
-                      <Select
-                        onValueChange={field.onChange}
-                        value={field.value}
-                        disabled={!selectedGame}
-                      >
-                        <FormControl>
-                          <SelectTrigger className="w-full sm:min-w-[280px] bg-white border-2 border-white rounded-xl px-4 md:px-6 py-4 md:py-5 text-[#0A4B7F] font-bold text-sm md:text-base shadow-lg hover:shadow-xl transition-all">
-                            <SelectValue placeholder={selectedGame ? "🎯 Select Bet Type" : "🎮 Select Game First"}/>
-                          </SelectTrigger>
-                        </FormControl>
-                        <SelectContent className="bg-white rounded-xl border-2 border-gray-100 max-h-80">
-                          {betTypes?.map((betType) => (
-                            <SelectItem
-                              key={betType.betTypeID}
-                              value={String(betType.betTypeID)}
-                              className="font-bold text-sm text-[#0A4B7F] hover:bg-[#0185B6]/10 cursor-pointer py-2.5"
-                            >
-                              <div className="flex items-center justify-between gap-4 w-full">
-                                <span>{betType.code}</span>
-                                <span className="text-xs font-semibold text-teal-600 tabular-nums">
-                                  {betType.winFactor}×
-                                </span>
-                              </div>
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                      <FormMessage/>
-                    </FormItem>
-                  )}
-                />
+          <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12">
+            {/* Left: bet type and the number board */}
+            <div className="space-y-5 lg:col-span-8">
+              {/* 2. Bet type */}
+              <div id="betTypeSelect" className="rounded-3xl bg-white p-4 shadow-xl shadow-[#0A4B7F]/20 ring-1 ring-white/70 sm:p-5">
+                <StepLabel step={2} tone="light" className="mb-3">Choose a bet type</StepLabel>
+                {betTypes && betTypes.length > 0 ? (
+                  <div
+                    role="radiogroup"
+                    aria-label="Bet type"
+                    className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
+                  >
+                    {betTypes.map((bt) => {
+                      const active = selectedBetType?.betTypeID === bt.betTypeID
+                      return (
+                        <button
+                          key={bt.betTypeID}
+                          type="button"
+                          role="radio"
+                          aria-checked={active}
+                          disabled={!selectedGame}
+                          onClick={() => chooseBetType(bt)}
+                          className={cn(
+                            "inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-extrabold whitespace-nowrap transition-all sm:text-[13px]",
+                            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0185B6] focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50",
+                            active
+                              ? "bg-[#0A4B7F] text-white shadow-md shadow-[#0A4B7F]/30"
+                              : "bg-slate-100 text-[#0A4B7F] hover:bg-[#0185B6]/10"
+                          )}
+                        >
+                          {bt.code}
+                          <span className={cn("rounded-full px-1.5 py-0.5 text-[10px] font-black tabular-nums", active ? "bg-[#FFF100] text-[#0A4B7F]" : "bg-white text-[#0185B6]")}>
+                            {bt.winFactor.toLocaleString()}×
+                          </span>
+                        </button>
+                      )
+                    })}
+                  </div>
+                ) : (
+                  <div className="flex gap-2">
+                    {Array.from({length: 5}).map((_, i) => <div key={i} className="h-9 w-24 animate-pulse rounded-full bg-slate-100"/>)}
+                  </div>
+                )}
+                {selectedBetType && (
+                  <p className="mt-3 flex items-start gap-2 rounded-2xl bg-[#0185B6]/[0.07] px-3 py-2.5 text-xs leading-relaxed text-slate-600">
+                    <Info className="mt-0.5 size-3.5 shrink-0 text-[#0185B6]" aria-hidden/>
+                    <span><strong className="text-[#0A4B7F]">{selectedBetType.napDescription || selectedBetType.code}:</strong> {betTypeRule(selectedBetType)}</span>
+                  </p>
+                )}
               </div>
 
-              {/* Popular Bet Type Quick Chips + Selected Bet Rule Banner */}
-              {betTypes && betTypes.length > 0 && selectedGame && (
-                <div className="mb-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <span className="text-xs font-bold text-white/80 uppercase tracking-wider mr-1">
-                      Popular:
+              {/* 3. Numbers */}
+              <div className="rounded-3xl bg-white p-4 shadow-xl shadow-[#0A4B7F]/20 ring-1 ring-white/70 sm:p-5">
+                <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                  <StepLabel step={3} tone="light">Pick your numbers</StepLabel>
+                  {selectedBetType ? (
+                    <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-bold text-slate-600 tabular-nums">
+                      {isAgainstType
+                        ? `Main ${selectedBalls.length} · Against ${againstBalls.length}`
+                        : `${selectedBalls.length} of ${selectedBetType.minimumNumberOfBalls === selectedBetType.maximumNumberOfBalls
+                          ? selectedBetType.maximumNumberOfBalls
+                          : `${selectedBetType.minimumNumberOfBalls}–${selectedBetType.maximumNumberOfBalls}`} picked`}
                     </span>
-                    {betTypes
-                      .filter((bt) =>
-                        ["2 DIRECT", "PERM 2", "3 DIRECT", "BANKER", "1 DIRECT"].some(
-                          (code) => bt.code.toUpperCase().includes(code),
-                        ),
-                      )
-                      .slice(0, 5)
-                      .map((bt) => {
-                        const active = selectedBetType?.betTypeID === bt.betTypeID
-                        return (
-                          <button
-                            key={bt.betTypeID}
-                            type="button"
-                            onClick={() => form.setValue("betType", String(bt.betTypeID), { shouldValidate: true })}
-                            className={cn(
-                              "rounded-full px-3.5 py-1.5 text-xs font-bold transition-all cursor-pointer border",
-                              active
-                                ? "bg-[#FFF100] text-[#0A4B7F] border-[#FFF100] shadow-md"
-                                : "bg-white/15 text-white border-white/25 hover:bg-white/25",
-                            )}
-                          >
-                            {bt.code} <span className="opacity-75">({bt.winFactor}×)</span>
-                          </button>
-                        )
-                      })}
-                  </div>
-
-                  {selectedBetType && (
-                    <div className="inline-flex items-center gap-2 rounded-xl bg-black/20 border border-white/15 px-3.5 py-2 text-xs text-white/95 backdrop-blur-sm">
-                      <Info className="w-3.5 h-3.5 text-[#FFF100] shrink-0" />
-                      <span>
-                        <strong>{selectedBetType.napDescription || selectedBetType.code}:</strong>{" "}
-                        Pick{" "}
-                        {selectedBetType.minimumNumberOfBalls === selectedBetType.maximumNumberOfBalls
-                          ? `${selectedBetType.minimumNumberOfBalls}`
-                          : `${selectedBetType.minimumNumberOfBalls}–${selectedBetType.maximumNumberOfBalls}`}{" "}
-                        ball{selectedBetType.maximumNumberOfBalls > 1 ? "s" : ""} · Pays{" "}
-                        <strong className="text-[#FFF100]">{selectedBetType.winFactor}×</strong>
-                      </span>
-                    </div>
+                  ) : (
+                    <span className="text-xs font-semibold text-amber-700">Choose a bet type first</span>
                   )}
                 </div>
-              )}
 
-              {/* Main/Against Ball Toggle - Only show for AGS */}
-              {selectedBetType?.nap === 'AGS' && (
-                <div className="flex gap-4 mb-6 justify-center">
-                  <Button
-                    type="button"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      setIsMainBall(true)
-                    }}
-                    size="sm"
-                    className={`h-9 px-6 text-sm font-bold rounded-4xl ${
-                      isMainBall
-                        ? "bg-white text-[#0A4B7F] border-2 border-white"
-                        : "bg-[#0A4B7F] text-white border-2 border-white"
-                    }`}
-                  >
-                    Select Main Ball
-                  </Button>
-                  <Button
-                    type="button"
-                    onClick={(e) => {
-                      e.preventDefault();
-                      activateAgainstBall()
-                    }}
-                    size="sm"
-                    className={`h-9 px-6 text-sm font-bold rounded-4xl ${
-                      !isMainBall
-                        ? "bg-white text-[#0A4B7F] border-2 border-white"
-                        : "bg-[#0A4B7F] text-white border-2 border-white"
-                    }`}
-                  >
-                    Select Against Ball
-                  </Button>
-                </div>
-              )}
-
-              {/* Actions - Modern Design */}
-              <div className="flex justify-between flex-wrap gap-4 items-center mb-6">
-                <div className="flex gap-2 flex-wrap">
-                  <Button
-                    onClick={() => handleSelectPattern("all")}
-                    size="sm"
-                    type="button"
-                    className="h-9 px-5 text-sm font-bold bg-white text-[#0185B6] hover:bg-white/90 rounded-xl shadow-md transition-all hover:scale-105"
-                  >
-                    <span className="mr-1.5">🎲</span> All
-                  </Button>
-                  <Button
-                    onClick={() => handleSelectPattern("even")}
-                    size="sm"
-                    type="button"
-                    className="h-9 px-5 text-sm font-bold bg-gradient-to-r from-[#FFF100] to-[#FFD700] text-[#0A4B7F] hover:opacity-90 rounded-xl shadow-md transition-all hover:scale-105"
-                  >
-                    <span className="mr-1.5">2️⃣</span> Even
-                  </Button>
-                  <Button
-                    onClick={() => handleSelectPattern("odd")}
-                    size="sm"
-                    type="button"
-                    className="h-9 px-5 text-sm font-bold bg-gradient-to-r from-[#01B1A8] to-[#0185B6] text-white hover:opacity-90 rounded-xl shadow-md transition-all hover:scale-105"
-                  >
-                    <span className="mr-1.5">1️⃣</span> Odd
-                  </Button>
-
-                  {favoriteBalls && favoriteBalls.length > 0 && (
-                    <Button
-                      size="sm"
+                {/* Main / Against: only for against bets */}
+                {isAgainstType && (
+                  <div className="mb-4 grid grid-cols-2 gap-1 rounded-2xl bg-slate-100 p-1">
+                    <button
                       type="button"
-                      className="h-9 px-5 text-sm font-bold bg-pink-500 text-white hover:bg-pink-600 rounded-xl shadow-md transition-all hover:scale-105"
-                      onClick={() => setOpenDialog(true)}
+                      aria-pressed={isMainBall}
+                      onClick={() => setIsMainBall(true)}
+                      className={cn("flex cursor-pointer items-center justify-center gap-2 rounded-xl py-2 text-xs font-bold transition-all sm:text-sm",
+                        isMainBall ? "bg-white text-[#0A4B7F] shadow" : "text-slate-500 hover:text-slate-700")}
                     >
-                      <span className="mr-1.5">⭐</span> Favorites
-                    </Button>
+                      <span className="size-2.5 rounded-full bg-[#0185B6]" aria-hidden/> Main numbers ({selectedBalls.length})
+                    </button>
+                    <button
+                      type="button"
+                      aria-pressed={!isMainBall}
+                      onClick={activateAgainstBall}
+                      className={cn("flex cursor-pointer items-center justify-center gap-2 rounded-xl py-2 text-xs font-bold transition-all sm:text-sm",
+                        !isMainBall ? "bg-white text-red-700 shadow" : "text-slate-500 hover:text-slate-700")}
+                    >
+                      <span className="size-2.5 rounded-full bg-red-500" aria-hidden/> Against ({againstBalls.length})
+                    </button>
+                  </div>
+                )}
+
+                {/* Shortcuts */}
+                <div className="mb-4 flex flex-wrap items-center gap-2">
+                  <div className="inline-flex overflow-hidden rounded-xl ring-1 ring-[#0185B6]/25">
+                    <button
+                      type="button"
+                      onClick={() => quickPick('any')}
+                      className="inline-flex cursor-pointer items-center gap-1.5 bg-[#0185B6] px-3 py-2 text-xs font-bold text-white transition hover:bg-[#0A4B7F]"
+                    >
+                      <Shuffle className="size-3.5" aria-hidden/> Quick Pick
+                    </button>
+                    <button type="button" onClick={() => quickPick('even')} title="Quick pick from even numbers"
+                      className="cursor-pointer border-l border-[#0185B6]/20 bg-white px-3 py-2 text-xs font-bold text-[#0A4B7F] transition hover:bg-[#0185B6]/10">
+                      Even
+                    </button>
+                    <button type="button" onClick={() => quickPick('odd')} title="Quick pick from odd numbers"
+                      className="cursor-pointer border-l border-[#0185B6]/20 bg-white px-3 py-2 text-xs font-bold text-[#0A4B7F] transition hover:bg-[#0185B6]/10">
+                      Odd
+                    </button>
+                  </div>
+                  {favoriteBalls && favoriteBalls.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setOpenDialog(true)}
+                      className="inline-flex cursor-pointer items-center gap-1.5 rounded-xl bg-amber-50 px-3 py-2 text-xs font-bold text-amber-800 ring-1 ring-amber-200 transition hover:bg-amber-100"
+                    >
+                      <Star className="size-3.5 fill-amber-400 text-amber-500" aria-hidden/> Favourites
+                    </button>
                   )}
-                </div>
-                <div className="flex gap-2">
-                  <Button
-                    size="sm"
-                    type="button"
-                    className="h-9 px-5 text-sm font-bold bg-white text-[#0A4B7F] hover:bg-white/90 rounded-xl shadow-md transition-all hover:scale-105"
-                    onClick={handleQuickPick}
-                  >
-                    <span className="mr-1.5">⚡</span> Quick Pick
-                  </Button>
-                  <Button
-                    size="icon"
+                  <button
                     type="button"
                     onClick={clearSelection}
-                    className="h-9 w-9 bg-red-500 text-white hover:bg-red-600 rounded-xl shadow-md transition-all hover:scale-105"
+                    disabled={pickedCount === 0}
+                    className="ml-auto inline-flex cursor-pointer items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-bold text-slate-500 ring-1 ring-slate-200 transition hover:bg-red-50 hover:text-red-600 hover:ring-red-200 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-slate-500 disabled:hover:ring-slate-200"
                   >
-                    <Trash2Icon size={16}/>
-                  </Button>
+                    <Eraser className="size-3.5" aria-hidden/> Clear
+                  </button>
+                </div>
+
+                {/* The board */}
+                <div className="grid grid-cols-5 justify-items-center gap-x-2 gap-y-2.5 sm:grid-cols-10 sm:gap-x-2.5 sm:gap-y-3">
+                  {ALL_NUMBERS.map((num) => {
+                    // Both sides of an against bet stay visible; a number on both shows the side being picked
+                    const inMain = selectedBalls.includes(num)
+                    const inAgainst = againstBalls.includes(num)
+                    const state = inMain && inAgainst
+                      ? (isMainBall ? 'main' : 'against')
+                      : inMain ? 'main' : inAgainst ? 'against' : 'idle'
+                    const onActiveSide = isMainBall ? inMain : inAgainst
+                    return (
+                      <PickBall
+                        key={num}
+                        value={num}
+                        state={state}
+                        muted={!selectedBetType || (boardFull && !onActiveSide)}
+                        onClick={selectBall}
+                      />
+                    )
+                  })}
                 </div>
               </div>
+            </div>
 
-              {/* Desktop: 8/4 Grid (Sticky Slip), Mobile: Stacked */}
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                {/* Left Column: Ball Grid */}
-                <div className="lg:col-span-8">
-                  {/* Selection Counter */}
-                  <div className="bg-white/20 backdrop-blur-sm rounded-full px-4 py-2 mb-3 mx-auto w-fit">
-                  <span className="text-white font-bold flex items-center gap-2 text-sm">
-                    <span className="w-2 h-2 bg-[#FFF100] rounded-full animate-pulse"></span>
-                    {selectedBalls.length} {selectedBalls.length === 1 ? 'Ball' : 'Balls'} Selected
-                  </span>
-                  </div>
+            {/* Right: the bet being built, then the ticket. On wide screens it stays beside the board. */}
+            <div
+              id="betSlipSection"
+              className="scroll-mt-24 space-y-5 lg:sticky lg:top-24 lg:col-span-4 lg:-mx-2 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:px-2 lg:pb-4 lg:[scrollbar-width:thin]"
+            >
+              <BetSlip
+                selectedBetType={selectedBetType!}
+                setSelectedBetType={setSelectedBetType}
+                selectedBalls={selectedBalls}
+                bankerBalls={selectedBetType?.code === 'BANKER' ? selectedBalls : []}
+                againstBalls={againstBalls}
+                selectionMode={isMainBall ? "normal" : "against"}
+                collisionCount={0}
+                addBet={addBet}
+                setSelectedBalls={setSelectedBalls}
+                betLists={betsList}
+                selectedGame={selectedGame}
+                setAgainstBalls={setAgainstBalls}
+                setBankerBalls={() => {}}
+                isMainBall={isMainBall}
+              />
 
-                  {/* Ball Grid - Snooker Ball Style */}
-                  <div className="bg-gradient-to-br from-white to-gray-50 rounded-2xl shadow-2xl p-4 md:p-6 border-4 border-white/50">
-                    <div className="grid grid-cols-5 sm:grid-cols-6 md:grid-cols-8 lg:grid-cols-10 gap-2 md:gap-3">
-                      {Array.from({length: 90}, (_, i) => i + 1).map((num) => {
-                        const isSelected = isMainBall
-                          ? selectedBalls.includes(num)
-                          : againstBalls.includes(num)
-
-                        return (
-                          <Ball
-                            key={num}
-                            value={num}
-                            isSelected={isSelected}
-                            className={
-                              isSelected
-                                ? (isMainBall
-                                  ? 'bg-gradient-to-br from-[#0185B6] to-[#0066A1] text-white shadow-2xl scale-110 border-4 border-white'
-                                  : 'bg-gradient-to-br from-red-600 to-red-800 text-white shadow-2xl scale-110 border-4 border-white')
-                                : 'bg-white text-gray-700 border-2 border-gray-300 hover:bg-gradient-to-br hover:from-[#0185B6]/10 hover:to-[#01B1A8]/10 hover:scale-105 hover:shadow-md hover:border-[#0185B6]'
-                            }
-                            onClick={() => selectBall(num)}
-                          />
-                        )
-                      })}
+              {/* My Games: the ticket */}
+              {betsList.length > 0 && (
+                <div id="gamesListSection" className="scroll-mt-24 overflow-hidden rounded-3xl bg-white shadow-xl shadow-[#0A4B7F]/25 ring-1 ring-slate-200/70">
+                  <div className="flex items-center justify-between gap-3 border-b border-slate-100 px-4 py-3.5">
+                    <div className="flex items-center gap-2.5">
+                      <span className="flex size-9 items-center justify-center rounded-xl bg-[#FFF100] text-[#0A4B7F]">
+                        <Ticket className="size-4.5" aria-hidden/>
+                      </span>
+                      <div>
+                        <h3 className="font-montserrat text-base font-extrabold leading-tight text-[#0A4B7F]">My Games ({betsList.length})</h3>
+                        <p className="text-[11px] font-semibold text-slate-500">{selectedGame?.gameName}</p>
+                      </div>
                     </div>
+                    <button
+                      type="button"
+                      onClick={handleClearCart}
+                      className="cursor-pointer rounded-lg px-2 py-1 text-xs font-bold text-slate-500 transition hover:bg-red-50 hover:text-red-600"
+                    >
+                      Clear All
+                    </button>
                   </div>
-                </div>
 
-                {/* Right Column: Sticky Bet Slip + My Games */}
-                <div className="lg:col-span-4 lg:sticky lg:top-24 flex flex-col gap-6" id="betSlipSection">
-                  {/* Bet Slip */}
-                  <BetSlip
-                    selectedBetType={selectedBetType!}
-                    setSelectedBetType={setSelectedBetType}
-                    selectedBalls={selectedBalls}
-                    bankerBalls={selectedBetType?.code === 'BANKER' ? selectedBalls : []}
-                    againstBalls={againstBalls}
-                    selectionMode={isMainBall ? "normal" : "against"}
-                    collisionCount={0}
-                    addBet={addBet}
-                    setSelectedBalls={setSelectedBalls}
-                    betLists={betsList}
-                    selectedGame={selectedGame}
-                    handleResetBetSlips={handleResetBetSlips}
-                    setAgainstBalls={setAgainstBalls}
-                    setBankerBalls={() => {}}
-                    isMainBall={isMainBall}
-                  />
-
-
-                  {/* My Games - Inside right column on desktop, below betslip on mobile */}
-                  {betsList.length > 0 && (
-                    <div id="gamesListSection" className="bg-white rounded-2xl shadow-lg w-full overflow-hidden border border-gray-100">
-
-                      {/* Modern Header with Gradient */}
-                      <div className="relative bg-gradient-to-r from-[#01B1A8] to-[#0185B6] px-4 py-4">
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-2">
-                            <div className="w-2 h-2 bg-[#FFF100] rounded-full animate-pulse"></div>
-                            <h3 className="text-white font-bold text-lg tracking-wide">My Games ({betsList.length})</h3>
-                          </div>
+                  <ul className="divide-y divide-dashed divide-slate-200">
+                    {betsList.map((bet, index) => (
+                      <li key={index} className="px-4 py-3">
+                        <div className="mb-2 flex items-center gap-1.5">
+                          <span className="rounded-full bg-[#0A4B7F] px-2.5 py-0.5 text-[11px] font-black text-white">{bet.betType.code}</span>
+                          {bet.winningType === 2 && (
+                            <span className="rounded-full bg-gradient-to-r from-violet-600 to-indigo-600 px-2.5 py-0.5 text-[11px] font-bold text-white">Machine Bet</span>
+                          )}
+                          {bet.winningType === 3 && (
+                            <span className="rounded-full bg-gradient-to-r from-[#0185B6] to-[#01B1A8] px-2.5 py-0.5 text-[11px] font-bold text-white">Double Chance</span>
+                          )}
                           <Button
                             type="button"
                             variant="ghost"
-                            size="sm"
-                            onClick={handleClearCart}
-                            className="text-white hover:bg-white/20 h-7 text-xs font-semibold"
+                            size="icon"
+                            onClick={() => handleRemoveItem(index)}
+                            aria-label={`Remove bet ${index + 1}`}
+                            className="ml-auto h-7 w-7 text-slate-400 hover:bg-red-50 hover:text-red-600"
                           >
-                            Clear All
+                            <X size={16}/>
                           </Button>
                         </div>
-                      </div>
 
-                      <div className="p-4">
-                        {/* Games List */}
-                        <div className="space-y-3 max-h-[500px] overflow-y-auto pr-1">
-                          {betsList.map((bet, index) => (
-                            <div
-                              key={index}
-                              className="bg-gradient-to-br from-gray-50 to-white border-2 border-gray-100 rounded-xl p-3 hover:border-[#0185B6]/30 hover:shadow-md transition-all"
-                            >
-                              {/* Header */}
-                              <div className="flex justify-between items-start mb-3">
-                                <div className="flex-1">
-                                  <div className="text-sm font-bold text-[#0A4B7F] mb-1">
-                                    {selectedGame?.gameName}
-                                  </div>
-                                  <div className="inline-block bg-[#0185B6] text-white px-2 py-0.5 rounded-full text-xs font-bold">
-                                    {bet.betType.code}
-                                  </div>
-                                  {bet.winningType === 2 && (
-                                    <div className="inline-block bg-gradient-to-r from-purple-500 to-indigo-500 text-white px-2 py-0.5 rounded-full text-xs font-bold ml-2">
-                                      Machine Bet
-                                    </div>
-                                  )}
-                                  {bet.winningType === 3 && (
-                                    <div className="inline-block bg-gradient-to-r from-[#0185B6] to-[#01B1A8] text-white px-2 py-0.5 rounded-full text-xs font-bold ml-2">
-                                      Double Chance
-                                    </div>
-                                  )}
-                                </div>
-                                <Button
-                                  type="button"
-                                  variant="ghost"
-                                  size="icon"
-                                  onClick={() => handleRemoveItem(index)}
-                                  className="text-red-500 hover:bg-red-50 h-7 w-7 -mt-1 -mr-1"
-                                >
-                                  <Trash2Icon size={16}/>
-                                </Button>
-                              </div>
-
-                              {/* Numbers Display - Badge Style */}
-                              <div className="mb-3">
-                                {bet.betType.code === 'BANKER' ? (
-                                  <div className="space-y-2">
-                                    <div className="flex flex-wrap gap-1.5">
-                                      {bet.selectedBalls.map((ball, idx) => (
-                                        <span
-                                          key={idx}
-                                          className="bg-[#0185B6] text-white px-2.5 py-1 rounded-full text-xs font-bold shadow-sm"
-                                        >
-                                        {ball}
-                                      </span>
-                                      ))}
-                                      <span className="bg-[#FFF100] text-[#0A4B7F] px-2.5 py-1 rounded-full text-xs font-bold">
-                                      AG 1-90
-                                    </span>
-                                    </div>
-                                  </div>
-                                ) : bet.betType.nap === 'AGS' ? (
-                                  <div className="space-y-2">
-                                    <div className="flex flex-wrap gap-1.5">
-                                      {bet.selectedBalls.map((ball, idx) => (
-                                        <span
-                                          key={idx}
-                                          className="bg-[#0185B6] text-white px-2.5 py-1 rounded-full text-xs font-bold shadow-sm"
-                                        >
-                                        {ball}
-                                      </span>
-                                      ))}
-                                    </div>
-                                    <div className="flex items-center gap-1.5">
-                                      <span className="text-xs text-gray-600 font-semibold">AG</span>
-                                      <div className="flex flex-wrap gap-1.5">
-                                        {bet.againstBalls.map((ball, idx) => (
-                                          <span
-                                            key={idx}
-                                            className="bg-red-500 text-white px-2.5 py-1 rounded-full text-xs font-bold shadow-sm"
-                                          >
-                                          {ball}
-                                        </span>
-                                        ))}
-                                      </div>
-                                    </div>
-                                  </div>
-                                ) : (
-                                  <div className="flex flex-wrap gap-1.5">
-                                    {bet.selectedBalls.map((ball, idx) => (
-                                      <span
-                                        key={idx}
-                                        className="bg-[#0185B6] text-white px-2.5 py-1 rounded-full text-xs font-bold shadow-sm"
-                                      >
-                                      {ball}
-                                    </span>
-                                    ))}
-                                  </div>
-                                )}
-                              </div>
-
-                              {/* Calculation Summary */}
-                              <div className="bg-white border border-gray-200 rounded-lg p-2 space-y-1.5 text-xs">
-                                <div className="flex justify-between items-center font-semibold text-gray-700">
-                                  <span>{bet.numberOfLines} × ₦{bet.amount}</span>
-                                  <span className="text-[#0A4B7F]">= ₦{bet.stake.toLocaleString()}</span>
-                                </div>
-                                <div className="flex justify-between items-center pt-1.5 border-t border-gray-100">
-                                  <span className="text-teal-700 font-bold">Win:</span>
-                                  <span className="text-teal-600 font-bold">₦{bet.maxWinning.toLocaleString()}</span>
-                                </div>
-                              </div>
-                            </div>
-                          ))}
+                        <div className="flex flex-wrap items-center gap-1">
+                          {bet.selectedBalls.map((ball) => <PickBall key={ball} value={ball} state="main" size="mini"/>)}
+                          {bet.betType.code === 'BANKER' && (
+                            <span className="rounded-full bg-[#FFF100] px-2 py-0.5 text-[11px] font-black text-[#0A4B7F]">vs all</span>
+                          )}
+                          {bet.betType.nap === 'AGS' && bet.againstBalls.length > 0 && (
+                            <>
+                              <span className="px-1 text-[11px] font-black text-slate-400">vs</span>
+                              {bet.againstBalls.map((ball) => <PickBall key={ball} value={ball} state="against" size="mini"/>)}
+                            </>
+                          )}
                         </div>
 
-                        {/* Pay with a free ticket */}
-                        <VoucherPicker vouchers={vouchers} selectedId={voucherId} onSelect={setVoucherId} check={voucherCheck}/>
-
-                        {/* Total and Place Bet */}
-                        <div className="mt-4 pt-4 border-t-2 border-gray-200">
-                          <div className="bg-gradient-to-r from-gray-50 to-white rounded-xl p-3 mb-3">
-                            <div className="flex justify-between items-center">
-                              <span className="text-sm font-bold text-gray-700">Total Stake:</span>
-                              <span className={`text-2xl font-bold ${voucher ? 'text-gray-400 line-through decoration-2' : 'text-[#0A4B7F]'}`}>
-                              ₦{betsList.reduce((sum, bet) => sum + bet.stake, 0).toLocaleString()}
-                            </span>
-                            </div>
-                            {voucher && (
-                              <div className="mt-1 flex justify-between items-center text-sm">
-                                <span className="font-semibold text-gray-600">From your wallet:</span>
-                                <span className={`text-xl font-black ${voucherCheck?.ok ? 'text-emerald-600' : 'text-red-600'}`}>
-                                  {voucherCheck?.ok ? '₦0' : 'Fix the ticket above'}
-                                </span>
-                              </div>
-                            )}
-                          </div>
-                          <div className="flex flex-col gap-2">
-                            <Button
-                              type="button"
-                              onClick={handlePlaceBet}
-                              disabled={loading || bookingLoading || (!!voucher && !voucherCheck?.ok)}
-                              className="w-full bg-gradient-to-r from-[#0185B6] to-[#01B1A8] text-[#FFF100] rounded-xl py-5 text-base font-bold shadow-lg hover:shadow-xl transition-all hover:scale-[1.02] disabled:opacity-50"
-                            >
-                              {loading ? 'Placing Bet...' : voucher ? 'Place Bet with Free Ticket' : 'Place Bet'}
-                            </Button>
-                            <Button
-                              type="button"
-                              onClick={handleBookBet}
-                              disabled={loading || bookingLoading}
-                              className="w-full bg-[#FFF100] text-[#0A4B7F] hover:bg-[#FFE600] rounded-xl py-5 text-base font-bold shadow-lg hover:shadow-xl transition-all hover:scale-[1.02] disabled:opacity-50"
-                            >
-                              {bookingLoading ? 'Booking...' : 'Book A Bet'}
-                            </Button>
-                          </div>
+                        <div className="mt-2 flex items-center justify-between text-xs tabular-nums">
+                          <span className="font-semibold text-slate-500">{bet.numberOfLines} × {money(bet.amount)} = <strong className="text-[#0A4B7F]">{money(bet.stake)}</strong></span>
+                          <span className="font-bold text-emerald-600">Win {money(bet.maxWinning)}</span>
                         </div>
-                      </div>
+                      </li>
+                    ))}
+                  </ul>
+
+                  <div className="border-t-2 border-dashed border-slate-200 bg-slate-50/70 p-4">
+                    {/* Pay with a free ticket */}
+                    <VoucherPicker vouchers={vouchers} selectedId={voucherId} onSelect={setVoucherId} check={voucherCheck}/>
+
+                    <div className={cn("flex items-end justify-between", vouchers.length > 0 && "mt-4")}>
+                      <span className="text-sm font-bold text-slate-600">Total stake</span>
+                      <span className={cn("font-montserrat text-2xl font-black tabular-nums", voucher ? 'text-slate-400 line-through decoration-2' : 'text-[#0A4B7F]')}>
+                        {money(totalStake)}
+                      </span>
                     </div>
-                  )}
-                </div>
-              </div>
-            </form>
-          </Form>
+                    {voucher && (
+                      <div className="mt-1 flex items-center justify-between text-sm">
+                        <span className="font-semibold text-slate-600">From your wallet</span>
+                        <span className={cn("text-xl font-black", voucherCheck?.ok ? 'text-emerald-600' : 'text-red-600')}>
+                          {voucherCheck?.ok ? '₦0' : 'Fix the ticket above'}
+                        </span>
+                      </div>
+                    )}
 
+                    <div className="mt-4 flex flex-col gap-2">
+                      <Button
+                        type="button"
+                        onClick={handlePlaceBet}
+                        disabled={loading || bookingLoading || (!!voucher && !voucherCheck?.ok)}
+                        className="h-12 w-full cursor-pointer rounded-xl bg-[#FFF100] text-base font-black text-[#0A4B7F] shadow-lg shadow-[#FFF100]/30 transition-all hover:bg-[#ffe84a] disabled:opacity-50"
+                      >
+                        {loading ? 'Placing Bet...' : voucher ? 'Place Bet with Free Ticket' : 'Place Bet'}
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={handleBookBet}
+                        disabled={loading || bookingLoading}
+                        className="h-11 w-full cursor-pointer rounded-xl border-2 border-[#0A4B7F]/15 bg-white text-sm font-bold text-[#0A4B7F] hover:bg-[#0185B6]/5 disabled:opacity-50"
+                      >
+                        {bookingLoading ? 'Booking...' : 'Book A Bet'}
+                      </Button>
+                    </div>
+                    <p className="mt-2 text-center text-[11px] text-slate-500">
+                      {isAuthenticated
+                        ? 'Booking gives you an ID to pay at any MaxiLotto shop.'
+                        : <><Link to="/auth/login" className="font-bold text-[#0185B6] hover:underline">Sign in</Link> to place your ticket, or book it and pay at any MaxiLotto shop.</>}
+                    </p>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
 
           {favoriteBalls && (
             <FavouriteBallDialog
@@ -920,46 +649,70 @@ function RouteComponent() {
             }}
           />
 
-          {/* Mobile Sticky Checkout Bar */}
-          {betsList.length > 0 && (
+          {/* Phone bar: the numbers being picked, or the ticket ready to place */}
+          {(building || betsList.length > 0) && (
             <div className="fixed bottom-16 left-3 right-3 z-30 lg:hidden">
-              <div className="flex items-center justify-between gap-3 rounded-2xl bg-[#0A4B7F] text-white px-4 py-3 shadow-2xl border border-white/20 backdrop-blur-md">
-                <div>
-                  <p className="text-[11px] text-cyan-200 font-semibold">
-                    {betsList.length} {betsList.length === 1 ? 'Bet' : 'Bets'} in Slip
-                  </p>
-                  <p className="text-base font-black text-[#FFF100] tabular-nums">
-                    ₦{betsList.reduce((sum, bet) => sum + bet.stake, 0).toLocaleString()}
-                  </p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    onClick={() =>
-                      document.getElementById("gamesListSection")?.scrollIntoView({ behavior: "smooth", block: "center" })
-                    }
-                    className="rounded-full border-white/30 bg-white/10 text-white text-xs font-bold"
-                  >
-                    Review
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    onClick={handlePlaceBet}
-                    disabled={loading || bookingLoading || (!!voucher && !voucherCheck?.ok)}
-                    className="rounded-full bg-[#FFF100] text-[#0A4B7F] hover:bg-[#ffe84a] text-xs font-black px-4"
-                  >
-                    {loading ? 'Placing...' : 'Place Bet'}
-                  </Button>
-                </div>
+              <div className="flex items-center justify-between gap-3 rounded-2xl bg-[#0A4B7F]/95 px-4 py-3 text-white shadow-2xl ring-1 ring-white/20 backdrop-blur-md">
+                {building ? (
+                  <>
+                    <div className="min-w-0">
+                      <p className="text-[11px] font-semibold text-cyan-200">{selectedBetType?.code} · {pickedCount} {pickedCount === 1 ? 'number' : 'numbers'}</p>
+                      <div className="mt-1 flex items-center gap-1 overflow-hidden">
+                        {selectedBalls.slice(0, 6).map((ball) => (
+                          <span key={ball} className="flex size-6 shrink-0 items-center justify-center rounded-full bg-[#0185B6] text-[10px] font-black ring-1 ring-white/40">{ball}</span>
+                        ))}
+                        {againstBalls.slice(0, Math.max(0, 6 - selectedBalls.length)).map((ball) => (
+                          <span key={`a${ball}`} className="flex size-6 shrink-0 items-center justify-center rounded-full bg-red-500 text-[10px] font-black ring-1 ring-white/40">{ball}</span>
+                        ))}
+                        {pickedCount > 6 && <span className="text-[11px] font-bold text-white/80">+{pickedCount - 6}</span>}
+                      </div>
+                    </div>
+                    <Button
+                      type="button"
+                      size="sm"
+                      onClick={() => document.getElementById("betSlipSection")?.scrollIntoView({behavior: "smooth", block: "start"})}
+                      className="shrink-0 rounded-full bg-[#FFF100] px-4 text-xs font-black text-[#0A4B7F] hover:bg-[#ffe84a]"
+                    >
+                      Set stake
+                    </Button>
+                  </>
+                ) : (
+                  <>
+                    <div>
+                      <p className="text-[11px] font-semibold text-cyan-200">
+                        {betsList.length} {betsList.length === 1 ? 'Bet' : 'Bets'} in Slip
+                      </p>
+                      <p className="text-base font-black text-[#FFF100] tabular-nums">{money(totalStake)}</p>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant="outline"
+                        onClick={() =>
+                          document.getElementById("gamesListSection")?.scrollIntoView({ behavior: "smooth", block: "center" })
+                        }
+                        className="rounded-full border-white/30 bg-white/10 text-xs font-bold text-white hover:bg-white/20 hover:text-white"
+                      >
+                        Review
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        onClick={handlePlaceBet}
+                        disabled={loading || bookingLoading || (!!voucher && !voucherCheck?.ok)}
+                        className="rounded-full bg-[#FFF100] px-4 text-xs font-black text-[#0A4B7F] hover:bg-[#ffe84a]"
+                      >
+                        {loading ? 'Placing...' : 'Place Bet'}
+                      </Button>
+                    </div>
+                  </>
+                )}
               </div>
             </div>
           )}
         </div>
       </section>
     </>
-
   )
 }

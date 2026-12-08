@@ -1,6 +1,8 @@
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { cn } from '@/lib/utils'
+import { CheckCircle2, CircleAlert, MousePointerClick, Plus } from 'lucide-react'
+import PickBall from '@/components/play/pick-ball'
 import type { BetList, BetType, Game } from '@/types/game'
 import { useEffect, useState } from 'react'
 import { fetchDailyStakeSum } from '@/services/GameService'
@@ -54,6 +56,11 @@ const BetSlip = ({
   // Double Chance is one bet played on both sets of numbers: half the stake on the winning
   // numbers, half on the machine numbers, each settled on its own.
   const isDoubleChance = winningType === 3
+
+  // Machine and Double Chance bets only exist on games that allow machine numbers
+  useEffect(() => {
+    if (!selectedGame?.allowMachineNumberBet) setWinningType(1)
+  }, [selectedGame?.gameID, selectedGame?.allowMachineNumberBet])
 
   // Calculate collision count (following Vue logic)
   const collisionCount = () => {
@@ -220,7 +227,7 @@ const BetSlip = ({
 
     // Scroll to games list after adding
     setTimeout(() => {
-      document.getElementById("gamesListSection")?.scrollIntoView({ behavior: "smooth", block: "start" })
+      document.getElementById("gamesListSection")?.scrollIntoView({ behavior: "smooth", block: "nearest" })
     }, 300)
   }
 
@@ -233,203 +240,227 @@ const BetSlip = ({
     // Don't call handleResetBetSlips here to avoid scrolling to top
   }
 
+
+  const money = (value: number) =>
+    `₦${value.toLocaleString(undefined, { minimumFractionDigits: Number.isInteger(value) ? 0 : 2, maximumFractionDigits: 2 })}`
+  const totalStake = numberOfLines * stake
+  const halfStake = money(totalStake / 2)
+  const isBanker = selectedBetType?.code === 'BANKER'
+  const isAgainst = selectedBetType?.nap === 'AGS'
+
+  // What is still missing before the bet can be added, in the same order the Add button checks it
+  const missing = (() => {
+    if (!selectedBetType) return 'Choose a bet type'
+    if (isBanker) return selectedBalls.length === 1 ? null : 'Pick 1 banker number'
+    const short = selectedBetType.minimumNumberOfBalls - selectedBalls.length
+    if (short > 0) return `Pick ${short} more ${isAgainst ? 'main ' : ''}number${short > 1 ? 's' : ''}`
+    if (isAgainst && againstBalls.length < 1) return 'Switch to Against and pick at least 1 number'
+    if (stake <= 0) return 'Enter a stake per line'
+    if (totalStake < selectedBetType.minimumStake || totalStake > selectedBetType.maximumStake)
+      return `Total stake must be ${money(selectedBetType.minimumStake)} – ${money(selectedBetType.maximumStake)}`
+    return null
+  })()
+
+  const modeNote =
+    winningType === 2
+      ? 'Wins on the 5 machine numbers.'
+      : winningType === 3
+        ? null
+        : 'Wins on the 5 winning numbers.'
+
+  const removeMain = (ball: number) => setSelectedBalls((balls) => balls.filter((b) => b !== ball))
+  const removeAgainst = (ball: number) => setAgainstBalls((balls) => balls.filter((b) => b !== ball))
+  const placeholders = selectedBetType ? Math.max(0, Math.min(5, selectedBetType.minimumNumberOfBalls - selectedBalls.length)) : 0
+
   return (
-    <div className={cn("bg-white rounded-2xl shadow-lg w-full overflow-hidden border border-gray-100")}>
-      
-      {/* Modern Header with Gradient */}
-      <div className="relative bg-gradient-to-r from-[#0185B6] to-[#01B1A8] px-4 py-4">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="w-2 h-2 bg-[#FFF100] rounded-full animate-pulse"></div>
-            <h3 className="text-white font-bold text-lg tracking-wide">Bet Slip</h3>
-          </div>
-          <div className="bg-white/20 backdrop-blur-sm px-3 py-1 rounded-full">
-            <span className="text-white text-xs font-semibold">Quick Add</span>
-          </div>
+    <div className="w-full overflow-hidden rounded-3xl bg-white shadow-[0_24px_50px_-24px_rgba(10,75,127,0.7)] ring-1 ring-slate-200/70">
+      {/* Header: the draw and the bet type */}
+      <div className="relative flex items-center justify-between gap-3 overflow-hidden bg-gradient-to-br from-[#0A4B7F] to-[#0185B6] px-4 py-3.5 text-white">
+        <span aria-hidden className="pointer-events-none absolute -right-6 -top-10 size-28 rounded-full bg-white/10" />
+        <div className="relative min-w-0">
+          <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-cyan-200">Bet slip</p>
+          <h3 className="truncate font-montserrat text-base font-extrabold">{selectedGame?.gameName || 'Choose a draw'}</h3>
         </div>
+        {selectedBetType ? (
+          <span className="relative shrink-0 rounded-full bg-[#FFF100] px-3 py-1 text-xs font-black text-[#0A4B7F] tabular-nums">
+            {selectedBetType.code} · {selectedBetType.winFactor}×
+          </span>
+        ) : (
+          <span className="relative shrink-0 rounded-full bg-white/15 px-3 py-1 text-xs font-semibold text-white/80">No bet type yet</span>
+        )}
       </div>
 
-      {/* Content */}
-      <div className="p-4 space-y-4">
-        {/* Game and Bet Type - Compact Header */}
-        <div className="text-center pb-3 border-b-2 border-dashed border-gray-200">
-          <div className="text-base font-bold text-[#0A4B7F]">
-            {selectedGame?.gameName || "Select Game"} : {selectedBetType?.code || "N/A"}
-          </div>
+      {!selectedBetType ? (
+        <div className="flex flex-col items-center gap-2 px-6 py-10 text-center">
+          <span className="flex size-12 items-center justify-center rounded-2xl bg-[#0185B6]/10 text-[#0185B6]">
+            <MousePointerClick className="size-6" aria-hidden />
+          </span>
+          <p className="font-montserrat text-sm font-extrabold text-[#0A4B7F]">Choose a bet type to start</p>
+          <p className="max-w-[16rem] text-xs text-slate-500">Then tap your numbers on the board. Your lines, stake and possible winning show here.</p>
         </div>
-
-        {/* Bet Numbers Display - Aesthetically Pleasing */}
-        {selectedBetType && (
-          <div className="space-y-3">
-            {/* Main Bets */}
-            <div className="bg-gradient-to-r from-[#1FEFBC]/10 to-[#0185B6]/10 rounded-xl p-3 border border-[#0185B6]/20">
-              <div className="text-xs font-semibold text-gray-600 mb-2">Selected Numbers</div>
-              <div className="flex flex-wrap gap-2">
-                {selectedBalls.length > 0 ? (
-                  selectedBalls.map((ball, index) => (
-                    <span 
-                      key={index}
-                      className="bg-[#0185B6] text-white px-3 py-1 rounded-full text-sm font-bold shadow-md"
-                    >
-                      {ball}
-                    </span>
-                  ))
-                ) : (
-                  <span className="text-gray-400 text-sm italic">No balls selected</span>
-                )}
-                {selectedBetType.code === 'BANKER' && selectedBalls.length > 0 && (
-                  <span className="bg-[#FFF100] text-[#0A4B7F] px-3 py-1 rounded-full text-sm font-bold">
-                    AG 1-90
-                  </span>
+      ) : (
+        <div className="space-y-4 p-4">
+          {/* Numbers */}
+          <div className="space-y-2.5">
+            <div>
+              <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                {isAgainst ? 'Main numbers' : isBanker ? 'Banker' : 'Your numbers'}
+              </p>
+              <div className="flex min-h-8 flex-wrap items-center gap-1.5">
+                {selectedBalls.map((ball) => (
+                  <PickBall key={ball} value={ball} state="main" size="mini" label={`Remove ${ball}`} onClick={removeMain} />
+                ))}
+                {Array.from({ length: placeholders }).map((_, i) => (
+                  <span key={i} aria-hidden className="size-8 rounded-full border-2 border-dashed border-slate-200" />
+                ))}
+                {isBanker && selectedBalls.length > 0 && (
+                  <span className="rounded-full bg-[#FFF100] px-2.5 py-1 text-xs font-black text-[#0A4B7F]">vs all 89 others</span>
                 )}
               </div>
             </div>
 
-            {/* Against Balls for AGS */}
-            {selectedBetType.nap === 'AGS' && againstBalls.length > 0 && (
-              <div className="bg-gradient-to-r from-red-50 to-pink-50 rounded-xl p-3 border border-red-200">
-                <div className="text-xs font-semibold text-gray-600 mb-2">Against Numbers</div>
-                <div className="flex flex-wrap gap-2">
-                  {againstBalls.map((ball, index) => (
-                    <span 
-                      key={index}
-                      className="bg-red-500 text-white px-3 py-1 rounded-full text-sm font-bold shadow-md"
-                    >
-                      {ball}
-                    </span>
-                  ))}
+            {isAgainst && (
+              <div>
+                <p className="mb-1.5 text-[11px] font-bold uppercase tracking-wider text-slate-400">Against</p>
+                <div className="flex min-h-8 flex-wrap items-center gap-1.5">
+                  {againstBalls.length > 0 ? (
+                    againstBalls.map((ball) => (
+                      <PickBall key={ball} value={ball} state="against" size="mini" label={`Remove ${ball}`} onClick={removeAgainst} />
+                    ))
+                  ) : (
+                    <span className="text-xs italic text-slate-400">None yet</span>
+                  )}
                 </div>
               </div>
             )}
+          </div>
 
-            {/* Selection Progress */}
-            <div className="flex items-center justify-between text-xs px-1">
-              <span className="font-semibold text-slate-600">
-                {selectedBetType.code === 'BANKER'
-                  ? selectedBalls.length === 1
-                    ? '1 / 1 Banker ready'
-                    : 'Pick 1 Banker ball'
-                  : selectedBalls.length < selectedBetType.minimumNumberOfBalls
-                    ? `Pick ${selectedBetType.minimumNumberOfBalls - selectedBalls.length} more ball${selectedBetType.minimumNumberOfBalls - selectedBalls.length > 1 ? 's' : ''}`
-                    : `${selectedBalls.length} ball${selectedBalls.length > 1 ? 's' : ''} ready`}
-              </span>
-              <span className="font-bold text-[#0185B6] tabular-nums">
-                {selectedBetType.winFactor}× win factor
-              </span>
-            </div>
-
-            {/* Calculation Summary */}
-            <div className="bg-gray-50 rounded-xl p-3 space-y-2 text-sm">
-              <div className="flex justify-between items-center font-semibold text-gray-700 tabular-nums">
-                <span>
-                  {numberOfLines} {numberOfLines === 1 ? 'line' : 'lines'} × ₦{stake || 0}
-                </span>
-                <span className="text-[#0A4B7F]">= ₦{(numberOfLines * stake).toLocaleString()}</span>
+          {/* Normal / Double Chance / Machine */}
+          {selectedGame?.allowMachineNumberBet && (
+            <div className="space-y-1.5">
+              <div className="grid grid-cols-3 gap-1 rounded-2xl bg-slate-100 p-1">
+                <button
+                  type="button"
+                  aria-pressed={winningType === 1}
+                  className={cn(
+                    'cursor-pointer rounded-xl px-1 py-2 text-xs font-bold transition-all sm:text-[13px]',
+                    winningType === 1 ? 'bg-white text-[#0A4B7F] shadow' : 'text-slate-500 hover:text-slate-700'
+                  )}
+                  onClick={(e) => { e.preventDefault(); setWinningType(1) }}
+                >
+                  Normal Bet
+                </button>
+                <button
+                  type="button"
+                  title="Double Chance"
+                  aria-label="Double Chance"
+                  aria-pressed={isDoubleChance}
+                  className={cn(
+                    'cursor-pointer rounded-xl px-1 py-2 text-xs font-bold transition-all sm:text-[13px]',
+                    isDoubleChance ? 'bg-gradient-to-r from-[#0185B6] to-[#01B1A8] text-white shadow' : 'text-slate-500 hover:text-slate-700'
+                  )}
+                  onClick={(e) => { e.preventDefault(); setWinningType(3) }}
+                >
+                  Double Chance
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={winningType === 2}
+                  className={cn(
+                    'cursor-pointer rounded-xl px-1 py-2 text-xs font-bold transition-all sm:text-[13px]',
+                    winningType === 2 ? 'bg-gradient-to-r from-violet-600 to-indigo-600 text-white shadow' : 'text-slate-500 hover:text-slate-700'
+                  )}
+                  onClick={(e) => { e.preventDefault(); setWinningType(2) }}
+                >
+                  Machine Bet
+                </button>
               </div>
-              <div className="flex justify-between items-center pt-2 border-t border-gray-200 tabular-nums">
-                <span className="text-green-700 font-bold">Possible Winning:</span>
-                <span className="text-green-600 font-bold text-lg">₦{maxWinning.toLocaleString()}</span>
-              </div>
+              {modeNote && <p className="px-1 text-[11px] text-slate-500">{modeNote}</p>}
+              {isDoubleChance && (totalStake > 0 ? (
+                <p className="px-1 text-[11px] leading-relaxed text-slate-500">
+                  Double Chance splits your stake in two: {halfStake} on the winning numbers and {halfStake} on the machine numbers. Each is settled on its own; possible winning is for a win on one of them.
+                </p>
+              ) : (
+                <p className="px-1 text-[11px] text-slate-500">Half your stake plays the winning numbers, half the machine numbers.</p>
+              ))}
+            </div>
+          )}
+
+          {/* Stake per line */}
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <label htmlFor="stake" className="text-xs font-bold text-slate-600">Stake per line</label>
+              {stake > 0 && (
+                <button type="button" onClick={() => setStake(0)} className="cursor-pointer text-[11px] font-semibold text-slate-400 hover:text-slate-600">
+                  Clear
+                </button>
+              )}
+            </div>
+            <div className="grid grid-cols-5 gap-1.5">
+              {[50, 100, 200, 500, 1000].map((quickAmount) => (
+                <button
+                  key={quickAmount}
+                  type="button"
+                  onClick={() => setStake(Math.min(quickAmount, selectedBetType.maximumStake))}
+                  className={cn(
+                    'cursor-pointer rounded-xl py-2 text-[11px] font-bold tabular-nums ring-1 transition-all sm:text-xs',
+                    stake === quickAmount
+                      ? 'bg-[#0A4B7F] text-white ring-[#0A4B7F] shadow-sm'
+                      : 'bg-white text-slate-700 ring-slate-200 hover:bg-slate-50 hover:ring-slate-300'
+                  )}
+                >
+                  ₦{quickAmount.toLocaleString()}
+                </button>
+              ))}
+            </div>
+            <div className="relative">
+              <span aria-hidden className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-lg font-bold text-slate-400">₦</span>
+              <Input
+                id="stake"
+                placeholder="Enter amount"
+                type="number"
+                inputMode="numeric"
+                pattern="[0-9]*"
+                min={0}
+                value={stake === 0 ? '' : stake}
+                onChange={handleStakeChange}
+                onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); void handleAddToBets() } }}
+                className="h-12 rounded-xl border-2 border-slate-200 pl-9 pr-4 text-center font-montserrat text-lg font-extrabold tabular-nums text-[#0A4B7F] focus-visible:border-[#0185B6] focus-visible:ring-[#0185B6]/20 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+              />
+            </div>
+            <p className="text-center text-[11px] text-slate-400 tabular-nums">
+              Total stake {money(selectedBetType.minimumStake)} – {money(selectedBetType.maximumStake)}
+            </p>
+          </div>
+
+          {/* Lines, total and possible winning */}
+          <div className="rounded-2xl bg-gradient-to-br from-slate-50 to-[#0185B6]/5 p-3 ring-1 ring-slate-100">
+            <div className="flex items-center justify-between text-xs font-semibold text-slate-500 tabular-nums">
+              <span>{numberOfLines} {numberOfLines === 1 ? 'line' : 'lines'} × {money(stake || 0)}</span>
+              <span className="text-sm font-extrabold text-[#0A4B7F]">{money(totalStake)}</span>
+            </div>
+            <div className="mt-2 flex items-end justify-between border-t border-dashed border-slate-200 pt-2">
+              <span className="text-xs font-bold text-emerald-700">Possible winning</span>
+              <span className="font-montserrat text-xl font-black text-emerald-600 tabular-nums">{money(maxWinning)}</span>
             </div>
           </div>
-        )}
 
-        {/* Machine/Normal Toggle */}
-        {selectedGame?.allowMachineNumberBet && (
-          <div className="flex bg-gray-100 p-1 rounded-xl">
-            <button
-              type="button"
-              className={`flex-1 py-1.5 text-xs sm:text-sm font-bold rounded-lg transition-all leading-tight ${winningType === 1 ? 'bg-white text-[#0A4B7F] shadow' : 'text-gray-500 hover:text-gray-700'}`}
-              onClick={(e) => { e.preventDefault(); setWinningType(1); }}
+          <div className="space-y-2">
+            <Button
+              onClick={handleAddToBets}
+              size="lg"
+              className="h-12 w-full cursor-pointer rounded-xl bg-gradient-to-r from-[#0A4B7F] to-[#0185B6] text-base font-extrabold text-white shadow-lg shadow-[#0185B6]/25 transition-all hover:brightness-110"
             >
-              Normal<br />Bet
-            </button>
-            <button
-              type="button"
-              title="Double Chance"
-              aria-label="Double Chance"
-              className={`flex-1 py-1.5 text-xs sm:text-sm font-bold rounded-lg transition-all leading-tight ${isDoubleChance ? 'bg-gradient-to-r from-[#0185B6] to-[#01B1A8] text-white shadow' : 'text-gray-500 hover:text-gray-700'}`}
-              onClick={(e) => { e.preventDefault(); setWinningType(3); }}
-            >
-              Double<br />Chance
-            </button>
-            <button
-              type="button"
-              className={`flex-1 py-1.5 text-xs sm:text-sm font-bold rounded-lg transition-all leading-tight ${winningType === 2 ? 'bg-gradient-to-r from-purple-500 to-indigo-500 text-white shadow' : 'text-gray-500 hover:text-gray-700'}`}
-              onClick={(e) => { e.preventDefault(); setWinningType(2); }}
-            >
-              Machine<br />Bet
-            </button>
-          </div>
-        )}
-        {selectedGame?.allowMachineNumberBet && isDoubleChance && numberOfLines * stake > 0 && (
-          <p className="text-xs text-gray-500">
-            Double Chance splits your stake in two: ₦{Number.isInteger((numberOfLines * stake) / 2) ? ((numberOfLines * stake) / 2).toLocaleString() : ((numberOfLines * stake) / 2).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} on the winning numbers and ₦{Number.isInteger((numberOfLines * stake) / 2) ? ((numberOfLines * stake) / 2).toLocaleString() : ((numberOfLines * stake) / 2).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} on the machine numbers. Each is settled on its own; possible winning is for a win on one of them.
-          </p>
-        )}
-
-        {/* Input Field for Stake */}
-        <div className="space-y-2">
-          <div className="flex items-center justify-between">
-            <label className="text-xs font-semibold text-gray-600">Stake Per Line</label>
-            {stake > 0 && (
-              <button
-                type="button"
-                onClick={() => setStake(0)}
-                className="text-[11px] font-semibold text-slate-400 hover:text-slate-600 cursor-pointer"
-              >
-                Clear
-              </button>
-            )}
-          </div>
-          <div className="grid grid-cols-5 gap-1.5">
-            {[50, 100, 200, 500, 1000].map((quickAmount) => (
-              <button
-                key={quickAmount}
-                type="button"
-                onClick={() => {
-                  if (selectedBetType && quickAmount > selectedBetType.maximumStake) {
-                    setStake(selectedBetType.maximumStake)
-                  } else {
-                    setStake(quickAmount)
-                  }
-                }}
-                className={cn(
-                  "rounded-lg py-1.5 text-[11px] font-bold border transition-all cursor-pointer tabular-nums",
-                  stake === quickAmount
-                    ? "bg-[#0A4B7F] text-white border-[#0A4B7F] shadow-sm"
-                    : "bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100"
-                )}
-              >
-                ₦{quickAmount}
-              </button>
-            ))}
-          </div>
-          <Input
-            id="stake"
-            placeholder="Enter amount"
-            type="number"
-            inputMode="numeric"
-            pattern="[0-9]*"
-            value={stake === 0 ? '' : stake}
-            onChange={handleStakeChange}
-            className="border-2 border-[#0185B6]/30 focus:border-[#0185B6] rounded-xl px-4 py-3 text-center font-bold text-lg tabular-nums"
-          />
-          <div className="flex justify-between text-xs text-gray-500 tabular-nums">
-            <span>Min total: ₦{selectedBetType?.minimumStake}</span>
-            <span>Max total: ₦{selectedBetType?.maximumStake}</span>
+              <Plus className="size-5" aria-hidden />
+              Add to My Games
+            </Button>
+            <p className={cn('flex items-center justify-center gap-1.5 text-xs font-semibold', missing ? 'text-amber-700' : 'text-emerald-700')}>
+              {missing ? <CircleAlert className="size-3.5 shrink-0" aria-hidden /> : <CheckCircle2 className="size-3.5 shrink-0" aria-hidden />}
+              {missing ?? `Ready: ${numberOfLines} ${numberOfLines === 1 ? 'line' : 'lines'} for ${money(totalStake)}`}
+            </p>
           </div>
         </div>
-
-        {/* Add Game Button */}
-        <Button
-          onClick={handleAddToBets}
-          size={"lg"}
-          className="w-full bg-gradient-to-r from-[#0185B6] to-[#01B1A8] text-[#FFF100] rounded-xl py-6 text-base font-bold shadow-lg hover:shadow-xl transition-all hover:scale-[1.02]"
-        >
-          Add to My Games
-        </Button>
-      </div>
+      )}
     </div>
   )
 }

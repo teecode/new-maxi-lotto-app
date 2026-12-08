@@ -476,6 +476,27 @@ html {
 	background-size: cover;
 }
 
+/* A lotto number being picked on the Play page */
+@keyframes ball-pop {
+	0% {
+		transform: scale(0.82);
+	}
+	60% {
+		transform: scale(1.1);
+	}
+	100% {
+		transform: scale(1);
+	}
+}
+
+/* Horizontal rails (draws, bet types, market tabs): scroll without a bar */
+.no-scrollbar {
+	scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+	display: none;
+}
+
 @keyframes pulse3 {
 	0%, 100% {
 		opacity: 1;
