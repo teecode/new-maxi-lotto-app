@@ -1,9 +1,22 @@
+import { useEffect, useRef, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { BellRing, Download, ShieldCheck, Smartphone } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { APK_URL } from "@/content/download-app";
+import { APK_URL, APP_SECTION_ID } from "@/content/download-app";
+import { useScrollToHash } from "@/hooks/useScrollToHash";
+import { cn } from "@/lib/utils";
 
 export default function AppDownloadBanner() {
+  const card = useRef<HTMLDivElement>(null);
+  // Arriving from maxilotto.ng/get-app: a short glow, so the eye lands on the card and its button
+  const [arrived, setArrived] = useState(false);
+  useScrollToHash(APP_SECTION_ID, card, () => setArrived(true));
+  useEffect(() => {
+    if (!arrived) return;
+    const timer = window.setTimeout(() => setArrived(false), 2600);
+    return () => window.clearTimeout(timer);
+  }, [arrived]);
+
   return (
     <section className="py-12 sm:py-16 bg-[#091527] text-white relative overflow-hidden">
       <div className="pointer-events-none absolute inset-0" aria-hidden>
@@ -12,7 +25,15 @@ export default function AppDownloadBanner() {
       </div>
 
       <div className="container relative z-10">
-        <div className="flex flex-col lg:flex-row items-center justify-between gap-8 rounded-3xl border border-white/10 bg-white/5 p-6 sm:p-10 backdrop-blur-sm">
+        <div
+          id={APP_SECTION_ID}
+          ref={card}
+          className={cn(
+            // scroll-mt: clear of the fixed 70px header
+            "scroll-mt-[86px] flex flex-col lg:flex-row items-center justify-between gap-8 rounded-3xl border border-white/10 bg-white/5 p-6 sm:p-10 backdrop-blur-sm transition-shadow duration-700",
+            arrived && "ring-2 ring-[#FFF100]/70 shadow-[0_0_48px_rgba(255,241,0,0.22)]"
+          )}
+        >
           <div className="flex flex-col sm:flex-row items-center sm:items-start text-center sm:text-left gap-5 max-w-2xl">
             <img
               src="/pwa-192x192.png"

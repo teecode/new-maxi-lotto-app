@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as SureBallsTvRouteImport } from './routes/sure-balls-tv'
+import { Route as GetAppRouteImport } from './routes/get-app'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AppRouteImport } from './routes/app'
 import { Route as LayoutRouteImport } from './routes/_layout'
@@ -67,6 +68,11 @@ import { Route as AuthenticatedDepositVerifyDepositIdRouteImport } from './route
 const SureBallsTvRoute = SureBallsTvRouteImport.update({
   id: '/sure-balls-tv',
   path: '/sure-balls-tv',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GetAppRoute = GetAppRouteImport.update({
+  id: '/get-app',
+  path: '/get-app',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthRoute = AuthRouteImport.update({
@@ -359,6 +365,7 @@ export interface FileRoutesByFullPath {
   '/': typeof LayoutIndexRoute
   '/app': typeof AppRoute
   '/auth': typeof AuthRouteWithChildren
+  '/get-app': typeof GetAppRoute
   '/sure-balls-tv': typeof SureBallsTvRoute
   '/bonuses': typeof AuthenticatedBonusesRoute
   '/favourite-balls': typeof AuthenticatedFavouriteBallsRoute
@@ -413,6 +420,7 @@ export interface FileRoutesByTo {
   '/': typeof LayoutIndexRoute
   '/app': typeof AppRoute
   '/auth': typeof AuthRouteWithChildren
+  '/get-app': typeof GetAppRoute
   '/sure-balls-tv': typeof SureBallsTvRoute
   '/bonuses': typeof AuthenticatedBonusesRoute
   '/favourite-balls': typeof AuthenticatedFavouriteBallsRoute
@@ -469,6 +477,7 @@ export interface FileRoutesById {
   '/_layout': typeof LayoutRouteWithChildren
   '/app': typeof AppRoute
   '/auth': typeof AuthRouteWithChildren
+  '/get-app': typeof GetAppRoute
   '/sure-balls-tv': typeof SureBallsTvRoute
   '/_authenticated/bonuses': typeof AuthenticatedBonusesRoute
   '/_authenticated/favourite-balls': typeof AuthenticatedFavouriteBallsRoute
@@ -526,6 +535,7 @@ export interface FileRouteTypes {
     | '/'
     | '/app'
     | '/auth'
+    | '/get-app'
     | '/sure-balls-tv'
     | '/bonuses'
     | '/favourite-balls'
@@ -580,6 +590,7 @@ export interface FileRouteTypes {
     | '/'
     | '/app'
     | '/auth'
+    | '/get-app'
     | '/sure-balls-tv'
     | '/bonuses'
     | '/favourite-balls'
@@ -635,6 +646,7 @@ export interface FileRouteTypes {
     | '/_layout'
     | '/app'
     | '/auth'
+    | '/get-app'
     | '/sure-balls-tv'
     | '/_authenticated/bonuses'
     | '/_authenticated/favourite-balls'
@@ -692,6 +704,7 @@ export interface RootRouteChildren {
   LayoutRoute: typeof LayoutRouteWithChildren
   AppRoute: typeof AppRoute
   AuthRoute: typeof AuthRouteWithChildren
+  GetAppRoute: typeof GetAppRoute
   SureBallsTvRoute: typeof SureBallsTvRoute
 }
 
@@ -702,6 +715,13 @@ declare module '@tanstack/react-router' {
       path: '/sure-balls-tv'
       fullPath: '/sure-balls-tv'
       preLoaderRoute: typeof SureBallsTvRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/get-app': {
+      id: '/get-app'
+      path: '/get-app'
+      fullPath: '/get-app'
+      preLoaderRoute: typeof GetAppRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/auth': {
@@ -1214,6 +1234,7 @@ const rootRouteChildren: RootRouteChildren = {
   LayoutRoute: LayoutRouteWithChildren,
   AppRoute: AppRoute,
   AuthRoute: AuthRouteWithChildren,
+  GetAppRoute: GetAppRoute,
   SureBallsTvRoute: SureBallsTvRoute,
 }
 export const routeTree = rootRouteImport
