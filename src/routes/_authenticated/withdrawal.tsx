@@ -1,5 +1,8 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { Info } from "lucide-react";
+import { API_ACCESS_KEY, getApiAccess, type ApiMoney } from "@/services/ApiAccessService";
 import { useUserProfile } from "@/hooks/useUserProfile";
 import {
   Field,
@@ -38,6 +41,9 @@ export const Route = createFileRoute('/_authenticated/withdrawal')({
 
 function RouteComponent() {
   const { data: user } = useUserProfile();
+  // API partners may withdraw any balance above ₦0 (and nothing while credit is in use): show them that figure
+  const { data: apiAccess } = useQuery({ queryKey: API_ACCESS_KEY, queryFn: getApiAccess, staleTime: 60 * 1000, retry: false });
+  const partner = apiAccess?.money ?? null;
   const [open, setOpen] = useState(false);
   const [pendingValues, setPendingValues] = useState<{ amount: string } | null>(
     null
@@ -52,6 +58,14 @@ function RouteComponent() {
   });
 
   const onSubmit = (values: z.infer<typeof withdrawalSchema>) => {
+    if (partner && Number(values.amount) > partner.withdrawable) {
+      form.setError("amount", {
+        message: partner.withdrawable > 0
+          ? `You can withdraw at most ${naira(partner.withdrawable)}.`
+          : "Nothing can be withdrawn while your balance is below ₦0.",
+      });
+      return;
+    }
     setPendingValues(values);
     setOpen(true); // Show dialog for confirmation
   };
@@ -88,6 +102,7 @@ function RouteComponent() {
         <div className="container mx-auto px-4 space-y-6">
           <WithdrawalNotification />
           <UserBalance walletBalance={user?.walletBalance ?? 0} />
+          {partner && <PartnerWithdrawable money={partner} />}
 
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
@@ -150,4 +165,29 @@ function RouteComponent() {
       </AlertDialog>
     </>
   )
+}
+
+const naira = (n: number) => `₦${n.toLocaleString("en-NG", { maximumFractionDigits: 2 })}`;
+
+/** For API partners: what can be withdrawn is the balance above ₦0, whatever it came from */
+function PartnerWithdrawable({ money }: { money: ApiMoney }) {
+  const owing = money.balance < 0;
+  return (
+    <div
+      data-partner-withdrawable
+      className={`flex gap-3 rounded-2xl border p-4 text-sm ${owing ? "border-amber-200 bg-amber-50 text-amber-900" : "border-blue-100 bg-blue-50 text-blue-900"}`}
+    >
+      <Info className="mt-0.5 size-4 flex-shrink-0" />
+      <div className="space-y-1">
+        <p>
+          You can withdraw <b>{naira(money.withdrawable)}</b>: your balance above ₦0, from deposits, winnings or commission alike.
+        </p>
+        {owing && (
+          <p>
+            Your balance is <b>{naira(money.balance)}</b> because credit is in use, so nothing can be withdrawn until it is back above ₦0.
+          </p>
+        )}
+      </div>
+    </div>
+  );
 }

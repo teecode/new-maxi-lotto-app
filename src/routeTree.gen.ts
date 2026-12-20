@@ -44,6 +44,7 @@ import { Route as AuthenticatedTransactionsRouteImport } from './routes/_authent
 import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
 import { Route as AuthenticatedFavouriteBallsRouteImport } from './routes/_authenticated/favourite-balls'
 import { Route as AuthenticatedBonusesRouteImport } from './routes/_authenticated/bonuses'
+import { Route as AuthenticatedApiIntegrationsRouteImport } from './routes/_authenticated/api-integrations'
 import { Route as LayoutLearnIndexRouteImport } from './routes/_layout/learn/index'
 import { Route as AuthenticatedTicketsIndexRouteImport } from './routes/_authenticated/tickets/index'
 import { Route as AuthenticatedReferralsIndexRouteImport } from './routes/_authenticated/referrals/index'
@@ -241,6 +242,12 @@ const AuthenticatedBonusesRoute = AuthenticatedBonusesRouteImport.update({
   path: '/bonuses',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedApiIntegrationsRoute =
+  AuthenticatedApiIntegrationsRouteImport.update({
+    id: '/api-integrations',
+    path: '/api-integrations',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 const LayoutLearnIndexRoute = LayoutLearnIndexRouteImport.update({
   id: '/learn/',
   path: '/learn/',
@@ -367,6 +374,7 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRouteWithChildren
   '/get-app': typeof GetAppRoute
   '/sure-balls-tv': typeof SureBallsTvRoute
+  '/api-integrations': typeof AuthenticatedApiIntegrationsRoute
   '/bonuses': typeof AuthenticatedBonusesRoute
   '/favourite-balls': typeof AuthenticatedFavouriteBallsRoute
   '/profile': typeof AuthenticatedProfileRoute
@@ -422,6 +430,7 @@ export interface FileRoutesByTo {
   '/auth': typeof AuthRouteWithChildren
   '/get-app': typeof GetAppRoute
   '/sure-balls-tv': typeof SureBallsTvRoute
+  '/api-integrations': typeof AuthenticatedApiIntegrationsRoute
   '/bonuses': typeof AuthenticatedBonusesRoute
   '/favourite-balls': typeof AuthenticatedFavouriteBallsRoute
   '/profile': typeof AuthenticatedProfileRoute
@@ -479,6 +488,7 @@ export interface FileRoutesById {
   '/auth': typeof AuthRouteWithChildren
   '/get-app': typeof GetAppRoute
   '/sure-balls-tv': typeof SureBallsTvRoute
+  '/_authenticated/api-integrations': typeof AuthenticatedApiIntegrationsRoute
   '/_authenticated/bonuses': typeof AuthenticatedBonusesRoute
   '/_authenticated/favourite-balls': typeof AuthenticatedFavouriteBallsRoute
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
@@ -537,6 +547,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/get-app'
     | '/sure-balls-tv'
+    | '/api-integrations'
     | '/bonuses'
     | '/favourite-balls'
     | '/profile'
@@ -592,6 +603,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/get-app'
     | '/sure-balls-tv'
+    | '/api-integrations'
     | '/bonuses'
     | '/favourite-balls'
     | '/profile'
@@ -648,6 +660,7 @@ export interface FileRouteTypes {
     | '/auth'
     | '/get-app'
     | '/sure-balls-tv'
+    | '/_authenticated/api-integrations'
     | '/_authenticated/bonuses'
     | '/_authenticated/favourite-balls'
     | '/_authenticated/profile'
@@ -955,6 +968,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedBonusesRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/api-integrations': {
+      id: '/_authenticated/api-integrations'
+      path: '/api-integrations'
+      fullPath: '/api-integrations'
+      preLoaderRoute: typeof AuthenticatedApiIntegrationsRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/_layout/learn/': {
       id: '/_layout/learn/'
       path: '/learn'
@@ -1099,6 +1119,7 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthenticatedRouteChildren {
+  AuthenticatedApiIntegrationsRoute: typeof AuthenticatedApiIntegrationsRoute
   AuthenticatedBonusesRoute: typeof AuthenticatedBonusesRoute
   AuthenticatedFavouriteBallsRoute: typeof AuthenticatedFavouriteBallsRoute
   AuthenticatedProfileRoute: typeof AuthenticatedProfileRoute
@@ -1123,6 +1144,7 @@ interface AuthenticatedRouteChildren {
 }
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
+  AuthenticatedApiIntegrationsRoute: AuthenticatedApiIntegrationsRoute,
   AuthenticatedBonusesRoute: AuthenticatedBonusesRoute,
   AuthenticatedFavouriteBallsRoute: AuthenticatedFavouriteBallsRoute,
   AuthenticatedProfileRoute: AuthenticatedProfileRoute,
