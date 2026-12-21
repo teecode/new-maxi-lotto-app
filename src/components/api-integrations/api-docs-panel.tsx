@@ -21,19 +21,19 @@ const BANKER = 9
 const AGAINST = 12
 
 const CUSTOMER_ID = 7781
-const customerRef = { id: CUSTOMER_ID, externalReference: 'EF-10045' }
+const customerRef = { id: CUSTOMER_ID, externalReference: 'CUST-10045' }
 const customer = {
   id: CUSTOMER_ID,
   firstName: 'Ada',
   lastName: 'Obi',
   email: 'ada.obi@example.com',
   phone: '2348031234567',
-  externalReference: 'EF-10045',
+  externalReference: 'CUST-10045',
   status: 'active',
   createdAt: '2026-12-20T13:58:02+01:00',
   updatedAt: '2026-12-20T13:58:02+01:00',
 }
-const newCustomer = { firstName: 'Ada', lastName: 'Obi', email: 'ada.obi@example.com', phone: '08031234567', externalReference: 'EF-10045' }
+const newCustomer = { firstName: 'Ada', lastName: 'Obi', email: 'ada.obi@example.com', phone: '08031234567', externalReference: 'CUST-10045' }
 
 const placeSingle = {
   reference: 'order-10045',
@@ -375,7 +375,7 @@ function QuickStart({ keyId, tokenMinutes }: { keyId: string; tokenMinutes: numb
       <QuickStep n={2} title="Log in and keep the token">
         <p>Swap the key and secret for an access token. Put your own secret where it says so.</p>
         <Example request={{ method: 'POST', path: 'login', auth: false, body: { apiKey: keyId, apiSecret: 'YOUR_API_SECRET' } }} />
-        <Response status="200 OK" body={{ accessToken: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9…', tokenType: 'Bearer', expiresIn: tokenMinutes * 60, expiresAt: '2026-12-20T15:04:05+01:00', account: { customerId: 1240, username: 'expressforecast' } }} />
+        <Response status="200 OK" body={{ accessToken: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9…', tokenType: 'Bearer', expiresIn: tokenMinutes * 60, expiresAt: '2026-12-20T15:04:05+01:00', account: { customerId: 1240, username: 'yourcompany' } }} />
         <p>Keep the <Code>accessToken</Code> in a variable, so the next examples can use it:</p>
         <CodeBlock
           title="Terminal"
@@ -596,7 +596,7 @@ function Login({ keyId, tokenMinutes }: { keyId: string; tokenMinutes: number })
         ]}
       />
       <Example request={{ method: 'POST', path: 'login', auth: false, body: { apiKey: keyId, apiSecret: 'YOUR_API_SECRET' } }} />
-      <Response status="200 OK" body={{ accessToken: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9…', tokenType: 'Bearer', expiresIn: tokenMinutes * 60, expiresAt: '2026-12-20T15:04:05+01:00', account: { customerId: 1240, username: 'expressforecast' } }} />
+      <Response status="200 OK" body={{ accessToken: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9…', tokenType: 'Bearer', expiresIn: tokenMinutes * 60, expiresAt: '2026-12-20T15:04:05+01:00', account: { customerId: 1240, username: 'yourcompany' } }} />
       <Fields
         rows={[
           ['accessToken', 'The token to send on every other call'],
@@ -811,7 +811,7 @@ const ENDPOINTS: EndpointSpec[] = [
       response: {
         status: '200 OK',
         body: {
-          customerId: 1240, username: 'expressforecast',
+          customerId: 1240, username: 'yourcompany',
           permissions: { createCustomers: true, play: true, cancel: true, cancelWindowMinutes: 5, requestPayouts: true, commissionPercent: 5, maxStakePerTicket: null, dailyStakeLimit: null, noDepositBonus: true, noPromotions: true, webhookEvents: ['ticket.won', 'ticket.cancelled', 'ticket.result_changed', 'payout.requested', 'payout.completed', 'deposit.received'], allowedIps: [] },
           lowBalanceAlert: 50000,
           currency: 'NGN', balance: -300000, creditLimit: 500000, creditUsed: 300000, availableToPlay: 200000, withdrawable: 0,
