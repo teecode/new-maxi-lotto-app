@@ -4,6 +4,7 @@ import { useState } from "react"
 import type { MinimalUser } from "@/types/user"
 import type { BetList } from "@/types/game"
 import { useQueryClient } from "@tanstack/react-query"
+import { LIVE_BOOKINGS_KEY, MY_BOOKINGS_KEY } from "@/hooks/useBookings"
 
 interface PlaceBetProps {
   user?: MinimalUser | null
@@ -207,6 +208,9 @@ export const usePlaceBet = ({
       if (response && response.ticketId) {
         setBookedTicketId(response.ticketId)
         toast.success(`Ticket Booked Successfully! ID: ${response.ticketId}`)
+        // The new code shows in the live ticker and in My Bets > Booked codes
+        queryClient.invalidateQueries({ queryKey: LIVE_BOOKINGS_KEY })
+        queryClient.invalidateQueries({ queryKey: MY_BOOKINGS_KEY })
         resetAllGames()
         if (user) {
           await syncUser()

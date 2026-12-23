@@ -527,3 +527,20 @@ html {
 .animate-pulse-3 {
 	animation: pulse3 0.8s ease-in-out 3;
 }
+
+/* Live bookings ticker: with reduced motion it stops scrolling and can be swiped instead */
+@media (prefers-reduced-motion: reduce) {
+	.booking-ticker [data-slot='marquee'] {
+		overflow-x: auto !important;
+		scrollbar-width: none;
+	}
+	.booking-ticker [data-slot='marquee']::-webkit-scrollbar {
+		display: none;
+	}
+	.booking-ticker [data-slot='marquee'] > div {
+		animation: none !important;
+	}
+	.booking-ticker [data-slot='marquee'] > div ~ div {
+		display: none;
+	}
+}

@@ -20,6 +20,8 @@ import PartnerEarnSection from '@/components/landing/partner-earn-section'
 import AppDownloadBanner from '@/components/landing/app-download-banner'
 import SureballLandingSpotlight from '@/components/landing/sureball-landing-spotlight'
 import RecentWinnersSection from '@/components/landing/recent-winners-section'
+import LiveBookingsTicker from '@/components/bookings/live-bookings-ticker'
+import ForecastKingsSection from '@/components/bookings/forecast-kings-section'
 import { RichText } from '@/components/content/content-sections'
 import { HOME_ABOUT_HEADING, HOME_ABOUT_POINTS, HOME_ABOUT_TEXT } from '@/content/home'
 
@@ -54,6 +56,9 @@ function App() {
     <>
       {/* === Split Action Hero + Quick-Pick Widget === */}
       <HeroCarousel />
+
+      {/* === Live booking codes on open draws (hidden while there are none) === */}
+      <LiveBookingsTicker />
 
       {/* === Trust & Payout Proof Bar === */}
       <TrustStrip />
@@ -191,6 +196,9 @@ function App() {
           ) : null}
         </div>
       </section>
+
+      {/* === Forecast Kings: booking codes the draws would have paid (bragging rights) === */}
+      <ForecastKingsSection />
 
       {/* === Recent Winners (Redesigned) === */}
       <RecentWinnersSection winners={latestWinner} isLoading={winnersLoading} />

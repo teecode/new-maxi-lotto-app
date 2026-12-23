@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { Link } from "@tanstack/react-router";
-import { Check, Copy, Ticket } from "lucide-react";
+import { Check, Copy, Crown, Ticket } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import useAuthStore from "@/store/authStore";
 
 interface BookedTicketDialogProps {
   ticketId: string | number | null;
@@ -11,6 +12,7 @@ interface BookedTicketDialogProps {
 
 export function BookedTicketDialog({ ticketId, onClose }: BookedTicketDialogProps) {
   const [copied, setCopied] = useState(false);
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
 
   if (!ticketId) return null;
 
@@ -54,20 +56,31 @@ export function BookedTicketDialog({ ticketId, onClose }: BookedTicketDialogProp
           </Button>
         </div>
 
-        <p className="text-gray-600 font-medium mb-6 text-xs leading-relaxed">
+        <p className="text-gray-600 font-medium mb-4 text-xs leading-relaxed">
           Proceed to any <strong>MaxiLotto Shop</strong> near you to pay and print your ticket.
         </p>
 
+        <p className="mb-6 flex items-start gap-2 rounded-xl bg-amber-50 px-3 py-2.5 text-left text-[11px] leading-relaxed text-amber-900">
+          <Crown className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-600" aria-hidden />
+          {isAuthenticated ? (
+            <span>Your code joins the live bookings ticker. If the draw lands your numbers, you&apos;ll be crowned a <strong>Forecast King</strong>.</span>
+          ) : (
+            <span>Your code joins the live bookings ticker as <strong>Anonymous</strong>. Sign in before booking to wear the <strong>Forecast King</strong> crown under your name.</span>
+          )}
+        </p>
+
         <div className="flex flex-col sm:flex-row gap-2.5">
-          <Button
-            asChild
-            variant="outline"
-            className="flex-1 rounded-xl py-5 font-bold border-slate-200 text-[#0A4B7F]"
-          >
-            <Link to="/tickets" onClick={onClose}>
-              View My Bets
-            </Link>
-          </Button>
+          {isAuthenticated && (
+            <Button
+              asChild
+              variant="outline"
+              className="flex-1 rounded-xl py-5 font-bold border-slate-200 text-[#0A4B7F]"
+            >
+              <Link to="/tickets" search={{ tab: "bookings" }} onClick={onClose}>
+                My Booked Codes
+              </Link>
+            </Button>
+          )}
           <Button
             type="button"
             onClick={onClose}
