@@ -65,11 +65,11 @@ export default function PartnerEarnSection() {
                     <span className="text-[#FFF100]">{PROMO.referralCommission} commission</span>
                   </h3>
                   <p className="text-white/85 text-sm sm:text-base leading-relaxed max-w-xl">
-                    Share your personal referral link from your profile. Every time someone signs up with your link and plays, you earn ongoing commissions in your referral wallet.
+                    Share your personal referral link from your profile, or send ready-made email and SMS invitations directly to friends. Every time someone signs up with your link and plays, you earn ongoing commissions in your referral wallet.
                   </p>
                   <ul className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
                     {[
-                      "Share your link on WhatsApp or socials",
+                      "Invite up to 35 friends by email or SMS daily",
                       "Track your downline & daily earnings",
                       "Unlock Maxi Ambassador milestone perks",
                       "Withdraw or play directly with commissions",
@@ -87,7 +87,7 @@ export default function PartnerEarnSection() {
                       className="rounded-full bg-white text-[#0A4B7F] hover:bg-slate-100 font-bold px-7 shadow-lg"
                     >
                       <Link to="/settings/referral">
-                        Get Referral Link <ArrowRight className="w-4 h-4 ml-1.5" />
+                        Invite Friends <ArrowRight className="w-4 h-4 ml-1.5" />
                       </Link>
                     </Button>
                     <Button

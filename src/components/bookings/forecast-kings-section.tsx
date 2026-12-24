@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from '@tanstack/react-router'
 import { Copy, Crown, Info, Medal, Ticket, UserRound } from 'lucide-react'
 import { Skeleton } from '@/components/ui/skeleton'
+import { ClosingBookingsFeed } from '@/components/bookings/closing-bookings-feed'
 import { useForecastKings } from '@/hooks/useBookings'
 import { avatarLetter, copyBookingCode, lagosDayTime, payoutMultiple, playerName, wholeNaira } from '@/lib/booking-spotlight'
 import { cn } from '@/lib/utils'
@@ -203,6 +204,9 @@ export default function ForecastKingsSection() {
           </div>
         </div>
 
+        {/* The kings, and beside them on wide screens (below on smaller ones) the codes on the next draws to close */}
+        <div className="grid grid-cols-1 gap-10 xl:grid-cols-[minmax(0,1fr)_23rem] xl:gap-8">
+        <div className="min-w-0 space-y-10">
         {isLoading ? (
           <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
             {Array.from({ length: 3 }).map((_, i) => (
@@ -235,7 +239,7 @@ export default function ForecastKingsSection() {
           </div>
         ) : (
           <>
-            <ol aria-label="Top Forecast Kings" className="grid grid-cols-1 items-end gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-6 lg:pt-4">
+            <ol aria-label="Top Forecast Kings" className="grid grid-cols-1 items-end gap-5 sm:grid-cols-2 lg:grid-cols-3 lg:gap-5 lg:pt-4">
               {podium.map((king, i) => (
                 <PodiumCard key={king.bookingCode} king={king} place={(i + 1) as 1 | 2 | 3} />
               ))}
@@ -256,7 +260,8 @@ export default function ForecastKingsSection() {
             <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-amber-200/80" aria-hidden />
             <span>
               Each booking code is checked against the draw&apos;s official result. Forecast Kings are for bragging rights only: a booking pays
-              nothing unless it was played at a MaxiLotto shop before the draw closed. Book while signed in to wear the crown under your name.
+              nothing unless it was played, here or at a MaxiLotto shop, before the draw closed. Book while signed in to wear the crown under
+              your name.
             </span>
           </p>
           <Link
@@ -265,6 +270,10 @@ export default function ForecastKingsSection() {
           >
             <Crown className="h-4 w-4" aria-hidden /> Book &amp; claim the crown
           </Link>
+        </div>
+        </div>
+
+        <ClosingBookingsFeed className="mx-auto w-full max-w-xl xl:max-w-none" />
         </div>
       </div>
     </section>

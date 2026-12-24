@@ -40,6 +40,26 @@ export interface ReferralTransaction {
   transactionCategory: number;
 }
 
+export interface ReferralInviteAllowance {
+  dailyLimit: number;
+  sentToday: number;
+  remainingToday: number;
+  resetsAt: string;
+}
+
+export interface ReferralInviteDelivery {
+  recipient: string;
+  channel: 'email' | 'sms';
+  sent: boolean;
+  error?: string | null;
+}
+
+export interface SendReferralInvitesResponse extends ReferralInviteAllowance {
+  sent: number;
+  failed: number;
+  deliveries: ReferralInviteDelivery[];
+}
+
 export interface PaginatedReferralTransactions {
   data: ReferralTransaction[];
   totalRecords: number;
@@ -95,5 +115,19 @@ export const fetchMyReferralPlan = async (): Promise<any> => {
     return response.data; // this might return '' if 204 NoContent
   } catch (error: any) {
     throw new Error('Failed to fetch referral plan.');
+  }
+};
+
+export const fetchReferralInviteAllowance = async (): Promise<ReferralInviteAllowance> => {
+  const response = await apiClient.get<ReferralInviteAllowance>('referral/invites/allowance');
+  return response.data;
+};
+
+export const sendReferralInvites = async (recipients: string[]): Promise<SendReferralInvitesResponse> => {
+  try {
+    const response = await apiClient.post<SendReferralInvitesResponse>('referral/invites', { recipients });
+    return response.data;
+  } catch (error: any) {
+    throw new Error(error?.response?.data?.error || 'Unable to send referral invites. Please try again.');
   }
 };

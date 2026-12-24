@@ -1,4 +1,6 @@
 import { toast } from 'sonner';
+import type { BetList, BetType } from '@/types/game';
+import type { BookedCode, BookerRank } from '@/types/booking';
 
 const LAGOS = 'Africa/Lagos';
 const MINUTE = 60_000;
@@ -63,7 +65,6 @@ export const isJustBooked = (bookedAtIso: string, nowMs = Date.now(), withinMinu
 	return Number.isFinite(ms) && nowMs - ms >= -MINUTE && nowMs - ms < withinMinutes * MINUTE;
 };
 
-/** One letter for a player's avatar; "?" for an anonymous booking. */
 /** First letter of a public name, or '' when it has none (anonymous, or a masked phone number). */
 export const avatarLetter = (player: string | null | undefined): string => {
 	const first = player?.trim().match(/[A-Za-z]/)?.[0];
@@ -76,7 +77,7 @@ export const playerName = (player: string | null | undefined): string => player?
 export const copyBookingCode = async (code: string): Promise<boolean> => {
 	try {
 		await navigator.clipboard.writeText(code);
-		toast.success(`Booking code ${code} copied`, { description: 'Play it at any MaxiLotto shop before the draw closes.' });
+		toast.success(`Booking code ${code} copied`, { description: 'Play it here under Play 5/90, or at any MaxiLotto shop, before the draw closes.' });
 		return true;
 	} catch {
 		toast.error(`Could not copy automatically. The code is ${code}.`);
@@ -84,12 +85,17 @@ export const copyBookingCode = async (code: string): Promise<boolean> => {
 	}
 };
 
+/** The website address that opens a booking code on the slip (the Play page sends accumulator codes on). */
+export const bookingCodeLink = (code: string, origin = typeof window !== 'undefined' ? window.location.origin : 'https://maxilotto.ng'): string =>
+	`${origin}/play?code=${encodeURIComponent(code)}`;
+
 /** Shares a booking code where the phone allows it, otherwise copies it. */
 export const shareBookingCode = async (code: string, gameName: string): Promise<void> => {
-	const text = `My MaxiLotto booking code for ${gameName}: ${code}. Play it at any MaxiLotto shop before the draw closes.`;
+	const url = bookingCodeLink(code);
+	const text = `My MaxiLotto booking code for ${gameName}: ${code}. Play it online at ${url} or at any MaxiLotto shop before the draw closes.`;
 	if (typeof navigator !== 'undefined' && typeof navigator.share === 'function') {
 		try {
-			await navigator.share({ title: 'MaxiLotto booking code', text });
+			await navigator.share({ title: 'MaxiLotto booking code', text, url });
 			return;
 		} catch (error) {
 			// Closing the share sheet is not a failure
@@ -97,4 +103,85 @@ export const shareBookingCode = async (code: string, gameName: string): Promise<
 		}
 	}
 	await copyBookingCode(code);
+};
+
+/** How each booker rank reads, best first. Crowns are bookings the draws would have paid in the last 30 days. */
+export const BOOKER_RANKS: Record<BookerRank, { label: string; hint: string }> = {
+	king: { label: 'King', hint: "Holds this week's top Forecast King booking" },
+	legend: { label: 'Legend', hint: '10+ crowns in 30 days' },
+	oracle: { label: 'Oracle', hint: '5–9 crowns in 30 days' },
+	sharpshooter: { label: 'Sharpshooter', hint: '2–4 crowns in 30 days' },
+	hotHand: { label: 'Hot Hand', hint: '1 crown in 30 days' },
+	rookie: { label: 'Rookie', hint: 'No crown yet: the next draw could change that' },
+	guest: { label: 'Mystery', hint: 'Booked without signing in' },
+};
+
+export const rankOf = (rank: string | null | undefined) =>
+	BOOKER_RANKS[(rank ?? 'guest') as BookerRank] ?? BOOKER_RANKS.guest;
+
+const VERBS = ['booked', 'locked in', 'is backing', 'dropped', 'fancies'] as const;
+
+/** A lively verb for a feed line ("@ki***ee locked in 10004116 for MAXI MONDAY"), the same one each time for a code. */
+export const bookingVerb = (code: string): string => {
+	let sum = 0;
+	for (const ch of code) sum += ch.charCodeAt(0);
+	return VERBS[sum % VERBS.length];
+};
+
+/** "@ki***ee", or "Anonymous" for a booking made without signing in. */
+export const handleOf = (player: string | null | undefined): string => (player?.trim() ? `@${player.trim()}` : 'Anonymous');
+
+const isAgainst = (betType: BetType) => betType.nap === 'AGS' || betType.nap === 'AG' || betType.code.toUpperCase().includes('AGAINST');
+const isBanker = (betType: BetType) => betType.code.toUpperCase().includes('BANKER');
+
+/**
+ * A loaded booking code as bet slip entries (the reverse of what usePlaceBet sends), using today's bet types.
+ * Bets whose bet type is no longer offered are left out and counted in `skipped`.
+ */
+export const bookedCodeToSlip = (booked: BookedCode, betTypes: BetType[]): { bets: BetList[]; skipped: number } => {
+	const byId = new Map(betTypes.map((b) => [b.betTypeID, b]));
+	const bets: BetList[] = [];
+	let skipped = 0;
+	for (const bet of booked.bets) {
+		const betType = byId.get(bet.betTypeId);
+		const lines = bet.lines > 0 ? bet.lines : 1;
+		if (!betType || bet.bet1.length === 0) {
+			skipped++;
+			continue;
+		}
+		const banker = isBanker(betType);
+		bets.push({
+			betType,
+			selectedBalls: [...bet.bet1],
+			bankerBalls: banker ? [...bet.bet1] : [],
+			againstBalls: !banker && isAgainst(betType) ? [...bet.bet2] : [],
+			stake: bet.stakePerLine * lines,
+			amount: bet.stakePerLine,
+			maxWinning: bet.possibleWin,
+			numberOfLines: lines,
+			winningType: bet.winningType || 1,
+		});
+	}
+	return { bets, skipped };
+};
+
+/** The legs of a loaded accumulator code (bet types still offered, each once), its one stake and its draw set. */
+export const bookedCodeToAccumulator = (
+	booked: BookedCode,
+	betTypes: BetType[],
+): { legs: { betType: BetType; selectionName: string }[]; stake: number; winningType: number; skipped: number } => {
+	const byId = new Map(betTypes.map((b) => [b.betTypeID, b]));
+	const legs: { betType: BetType; selectionName: string }[] = [];
+	let skipped = 0;
+	for (const bet of booked.bets) {
+		const betType = byId.get(bet.betTypeId);
+		if (!betType) {
+			skipped++;
+			continue;
+		}
+		// A selection is on the slip once (the Accumulator page toggles it)
+		if (legs.some((leg) => leg.betType.betTypeID === betType.betTypeID)) continue;
+		legs.push({ betType, selectionName: betType.description || betType.code });
+	}
+	return { legs, stake: booked.stake || booked.bets[0]?.stakePerLine || 0, winningType: booked.bets[0]?.winningType || 1, skipped };
 };

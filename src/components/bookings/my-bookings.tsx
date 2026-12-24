@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from '@tanstack/react-router'
-import { CircleAlert, Clock, Copy, Crown, Hourglass, RefreshCw, Share2, Store, Ticket, XCircle } from 'lucide-react'
+import { CircleAlert, Clock, Copy, Crown, Hourglass, Play, RefreshCw, Share2, Store, Ticket, XCircle } from 'lucide-react'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useMyBookings } from '@/hooks/useBookings'
 import { closesInText, copyBookingCode, lagosDayTime, minutesLeft, payoutMultiple, shareBookingCode, wholeNaira } from '@/lib/booking-spotlight'
@@ -131,10 +131,26 @@ function ActiveBookingCard({ booking, now }: { booking: MyBooking; now: number }
             <dd className="font-black text-emerald-600 tabular-nums">{wholeNaira(booking.possibleWin)}</dd>
           </div>
         </dl>
-        <p className="flex items-center gap-1.5 text-[11px] text-slate-500">
-          <Store className="h-3.5 w-3.5 shrink-0 text-[#0185B6]" aria-hidden />
-          Pay at any MaxiLotto shop before the draw closes.
-        </p>
+        {booking.isSureBalls ? (
+          <p className="flex items-center gap-1.5 text-[11px] text-slate-500">
+            <Store className="h-3.5 w-3.5 shrink-0 text-[#0185B6]" aria-hidden />
+            Pay at any MaxiLotto shop: the cashier puts it on the round that is open.
+          </p>
+        ) : (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <Link
+              to={booking.type === 'accumulator' ? '/accumulator' : '/play'}
+              search={{ code: Number(booking.bookingCode) }}
+              className="inline-flex items-center gap-1.5 rounded-full bg-gradient-to-r from-[#ff005c] to-rose-500 px-4 py-2 text-xs font-black text-white shadow-md shadow-rose-500/20 transition hover:brightness-110"
+            >
+              <Play className="h-3.5 w-3.5 fill-current" aria-hidden /> Play it now
+            </Link>
+            <span className="flex items-center gap-1.5 text-[11px] text-slate-500">
+              <Store className="h-3.5 w-3.5 shrink-0 text-[#0185B6]" aria-hidden />
+              or pay at any MaxiLotto shop before the draw closes.
+            </span>
+          </div>
+        )}
       </div>
     </article>
   )

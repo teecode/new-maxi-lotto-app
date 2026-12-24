@@ -1,4 +1,7 @@
-import {createFileRoute, Link} from '@tanstack/react-router'
+import {createFileRoute, Link, useNavigate} from '@tanstack/react-router'
+import {LoadBookingCode} from '@/components/bookings/load-booking-code'
+import {bookedCodeToAccumulator} from '@/lib/booking-spotlight'
+import type {BookedCode} from '@/types/booking'
 import {Button} from "@/components/ui/button"
 import {useFetchDailyGames, useGetBetTypes, useGetBlockingRules} from "@/hooks/useGames"
 import {usePlaceBet} from "@/hooks/usePlaceBet"
@@ -27,8 +30,12 @@ import {ACCUMULATOR, checkVoucher, naira, ticketTypeFits} from '@/lib/bonus-word
 export const Route = createFileRoute('/_layout/accumulator')({
   component: AccumulatorPage,
   // ?voucher=<id>: arrive ready to pay with that free ticket ("Play an accumulator" on a voucher)
-  validateSearch: (search: Record<string, unknown>): { voucher?: string } =>
-    search.voucher ? {voucher: String(search.voucher)} : {},
+  // ?code=<booking code>: arrive with that accumulator booking on the slip ("Play it" on a booking)
+  validateSearch: (search: Record<string, unknown>): { voucher?: string; code?: number } => ({
+    ...(search.voucher ? {voucher: String(search.voucher)} : {}),
+    // A number, so the address reads ?code=10004116 (text that looks like a number is written in quotes)
+    ...(Number(String(search.code ?? '').replace(/\D/g, '')) > 0 ? {code: Number(String(search.code).replace(/\D/g, ''))} : {}),
+  }),
 })
 
 // What each market is about, shown under its name
@@ -161,6 +168,32 @@ function AccumulatorPage() {
   // Free tickets that pay for an accumulator (not the 5/90-only ones). An accumulator stakes once, whatever its
   // legs, so the stake must fit the free ticket; choosing one lowers a bigger stake to its value.
   const search = Route.useSearch()
+  const navigate = useNavigate()
+
+  // An accumulator booking code: its draw, legs, stake and draw set replace the slip, which opens to be placed
+  const loadBookedCode = (booked: BookedCode) => {
+    const game = sortedGames.find((g) => g.gameID === booked.dailyGameId)
+    if (!game || isGameClosed(game.endDateTime)) {
+      toast.error(`Code ${booked.bookingCode} was for ${booked.gameName}, which has closed`, {
+        description: 'A booking only plays before its draw closes. Build a fresh accumulator for the next draw.',
+      })
+      return false
+    }
+    const {legs, stake, winningType: drawSet, skipped} = bookedCodeToAccumulator(booked, betTypes ?? [])
+    if (legs.length < 2) {
+      toast.error(`The selections on code ${booked.bookingCode} are no longer offered`, {description: 'Build your accumulator for this draw instead.'})
+      return false
+    }
+    setSelectedGame(game)
+    setAccumulatorLegs(legs)
+    if (stake > 0) setStakeAmount(stake)
+    setWinningType(game.allowMachineNumberBet ? drawSet : 1)
+    toast.success(`Code ${booked.bookingCode} is on your slip`, {
+      description: `${legs.length} selections on ${game.gameName}${skipped ? `; ${skipped} no longer offered, left out` : ''}. Check it, then place your bet.`,
+    })
+    window.setTimeout(() => setSlipOpen(true), 350)
+    return true
+  }
   const {data: myVouchers = []} = useMyVouchers()
   const vouchers = useMemo(() => myVouchers.filter(v => ticketTypeFits(v.ticketType, ACCUMULATOR)), [myVouchers])
   const refreshBonuses = useRefreshBonuses()
@@ -265,6 +298,16 @@ function AccumulatorPage() {
             </div>
             {isAuthenticated && user && <WalletChip user={user}/>}
           </div>
+
+          {/* A booking code, booked here or for a shop: its selections go on the slip */}
+          <LoadBookingCode
+            page="accumulator"
+            className="mb-4 sm:mb-5"
+            initialCode={search.code ? String(search.code) : undefined}
+            ready={!gamesLoading && !betTypesLoading && !!betTypes}
+            onLoad={loadBookedCode}
+            onInitialHandled={() => navigate({to: '/accumulator', search: (prev) => ({...prev, code: undefined}), replace: true})}
+          />
 
           {linkedVoucher && accumulatorLegs.length === 0 && (
             <div className="mb-4 flex items-start gap-3 rounded-2xl bg-white/95 p-3 shadow-lg ring-1 ring-white/50 sm:mb-5 sm:p-4">

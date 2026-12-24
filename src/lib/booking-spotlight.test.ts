@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest';
+import type { BetType } from '@/types/game';
+import type { BookedCode } from '@/types/booking';
 import {
 	avatarLetter,
+	bookedCodeToAccumulator,
+	bookedCodeToSlip,
+	bookingCodeLink,
+	bookingVerb,
 	closesInText,
+	handleOf,
+	rankOf,
 	compactNaira,
 	isJustBooked,
 	lagosDayTime,
@@ -66,5 +74,119 @@ describe('booking spotlight helpers', () => {
 		expect(avatarLetter('ki***ee')).toBe('K');
 		expect(avatarLetter('080****4567')).toBe('');
 		expect(avatarLetter(null)).toBe('');
+	});
+});
+
+const betType = (betTypeID: number, code: string, nap: string, extra: Partial<BetType> = {}): BetType => ({
+	betTypeID,
+	nap,
+	napDescription: code,
+	code,
+	description: code,
+	groupCode: '',
+	quickPlayCode: 0,
+	winFactor: 240,
+	minimumNumberOfBalls: 2,
+	maximumNumberOfBalls: 2,
+	minimumStake: 10,
+	maximumStake: 50000,
+	...extra,
+});
+
+const booked = (bets: BookedCode['bets'], extra: Partial<BookedCode> = {}): BookedCode => ({
+	bookingCode: '10004116',
+	dailyGameId: 42,
+	gameName: 'MAXI MONDAY',
+	isSureBalls: false,
+	isOpen: true,
+	closesAt: '2026-12-23T18:00:00Z',
+	ticketType: 1,
+	type: 'single',
+	stake: 400,
+	bets,
+	...extra,
+});
+
+describe('loading a booking code onto the slip', () => {
+	const types = [
+		betType(2, '2 DIRECT', '2'),
+		betType(30, 'AGAINST SINGLES', 'AGS', { minimumNumberOfBalls: 1, maximumNumberOfBalls: 10 }),
+		betType(40, 'BANKER', 'BK', { minimumNumberOfBalls: 1, maximumNumberOfBalls: 1 }),
+	];
+
+	it('turns each bet back into what the slip holds, using today\'s bet types', () => {
+		const { bets, skipped } = bookedCodeToSlip(
+			booked([
+				{ betTypeId: 2, bet1: [5, 15], bet2: [], stakePerLine: 200, lines: 1, winningType: 1, possibleWin: 48000 },
+				{ betTypeId: 30, bet1: [7], bet2: [88, 90], stakePerLine: 100, lines: 2, winningType: 3, possibleWin: 12000 },
+				{ betTypeId: 40, bet1: [9], bet2: [1, 90], stakePerLine: 10, lines: 89, winningType: 2, possibleWin: 2400 },
+			]),
+			types,
+		);
+		expect(skipped).toBe(0);
+		expect(bets).toHaveLength(3);
+		expect(bets[0]).toMatchObject({ selectedBalls: [5, 15], againstBalls: [], bankerBalls: [], stake: 200, amount: 200, numberOfLines: 1, maxWinning: 48000, winningType: 1 });
+		expect(bets[0].betType.betTypeID).toBe(2);
+		expect(bets[1]).toMatchObject({ selectedBalls: [7], againstBalls: [88, 90], stake: 200, amount: 100, numberOfLines: 2, winningType: 3 });
+		expect(bets[2]).toMatchObject({ selectedBalls: [9], bankerBalls: [9], againstBalls: [], stake: 890, numberOfLines: 89, winningType: 2 });
+	});
+
+	it('leaves out bets whose bet type is no longer offered or that have no numbers', () => {
+		const { bets, skipped } = bookedCodeToSlip(
+			booked([
+				{ betTypeId: 99, bet1: [1, 2], bet2: [], stakePerLine: 100, lines: 1, winningType: 1, possibleWin: 0 },
+				{ betTypeId: 2, bet1: [], bet2: [], stakePerLine: 100, lines: 1, winningType: 1, possibleWin: 0 },
+				{ betTypeId: 2, bet1: [3, 4], bet2: [], stakePerLine: 100, lines: 1, winningType: 0, possibleWin: 0 },
+			]),
+			types,
+		);
+		expect(skipped).toBe(2);
+		expect(bets).toHaveLength(1);
+		expect(bets[0].winningType).toBe(1);
+	});
+
+	it('gives an accumulator its legs, one stake and its draw set', () => {
+		const accTypes = [betType(501, 'HI_LO', 'HL'), betType(502, 'OE', 'OE', { description: 'First ball odd' })];
+		const result = bookedCodeToAccumulator(
+			booked(
+				[
+					{ betTypeId: 501, bet1: [], bet2: [], stakePerLine: 300, lines: 1, winningType: 2, possibleWin: 0 },
+					{ betTypeId: 502, bet1: [], bet2: [], stakePerLine: 300, lines: 1, winningType: 2, possibleWin: 0 },
+					{ betTypeId: 777, bet1: [], bet2: [], stakePerLine: 300, lines: 1, winningType: 2, possibleWin: 0 },
+					{ betTypeId: 501, bet1: [], bet2: [], stakePerLine: 300, lines: 1, winningType: 2, possibleWin: 0 },
+				],
+				{ type: 'accumulator', ticketType: 2, stake: 300 },
+			),
+			accTypes,
+		);
+		expect(result.legs.map((l) => l.betType.betTypeID)).toEqual([501, 502]);
+		expect(result.legs[1].selectionName).toBe('First ball odd');
+		expect(result).toMatchObject({ stake: 300, winningType: 2, skipped: 1 });
+	});
+});
+
+describe('closing-soon feed words', () => {
+	it('picks the same lively verb for a code every time', () => {
+		expect(bookingVerb('10004116')).toBe(bookingVerb('10004116'));
+		const verbs = new Set(['10004101', '10004102', '10004103', '10004104', '10004105'].map(bookingVerb));
+		expect(verbs.size).toBeGreaterThan(1);
+	});
+
+	it('shows a handle, or Anonymous', () => {
+		expect(handleOf('ki***ee')).toBe('@ki***ee');
+		expect(handleOf(null)).toBe('Anonymous');
+		expect(handleOf('  ')).toBe('Anonymous');
+	});
+
+	it('names every rank and falls back to the guest one', () => {
+		expect(rankOf('king').label).toBe('King');
+		expect(rankOf('hotHand').label).toBe('Hot Hand');
+		expect(rankOf('guest').label).toBe('Mystery');
+		expect(rankOf('nonsense').label).toBe('Mystery');
+		expect(rankOf(null).label).toBe('Mystery');
+	});
+
+	it('links a code to the Play page', () => {
+		expect(bookingCodeLink('10004116', 'https://maxilotto.ng')).toBe('https://maxilotto.ng/play?code=10004116');
 	});
 });

@@ -1,7 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
+import { createPortal } from "react-dom";
 import { useNavigate } from "@tanstack/react-router";
-import { ArrowRight, Clock, Dices, Flame, Sparkles, Ticket, Trophy } from "lucide-react";
+import { ArrowRight, BookmarkCheck, Clock, Dices, Flame, Loader2, Sparkles, Ticket, Trophy } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { BookedTicketDialog } from "@/components/play/booked-ticket-dialog";
 import { Skeleton } from "@/components/ui/skeleton";
 import Countdown from "@/components/count-down";
 import { useFetchDailyGames, useGetBetTypes } from "@/hooks/useGames";
@@ -16,7 +19,9 @@ import {
 import { isGameClosed, timeOnlyFormat } from "@/lib/game-time";
 import { cn, combination, formatCurrency } from "@/lib/utils";
 import { useBetStore } from "@/store/bet-store";
-import type { BetType, Game } from "@/types/game";
+import useAuthStore from "@/store/authStore";
+import { usePlaceBet } from "@/hooks/usePlaceBet";
+import type { BetList, BetType, Game } from "@/types/game";
 
 type ProductTab = "590" | "sureballs";
 type SbQuickMode = "straight-6" | "system-7" | "colour";
@@ -171,16 +176,14 @@ export default function QuickPlayWidget() {
     setBalls(next.sort((a, b) => a - b));
   };
 
-  const handlePlayTicket = async () => {
-    if (activeGame) {
-      const sameGame = currentSelectedGame?.gameID === activeGame.gameID;
-      setSelectedGame(activeGame);
-      if (
-        matchedBetType &&
-        totalStake >= matchedBetType.minimumStake &&
-        totalStake <= matchedBetType.maximumStake
-      ) {
-        const quickBet = {
+  // The ticket on screen, when its bet type exists and the total stake is within that bet type's limits
+  const stakeWithinLimits =
+    !!matchedBetType &&
+    totalStake >= matchedBetType.minimumStake &&
+    totalStake <= matchedBetType.maximumStake;
+  const quickBet: BetList | null =
+    matchedBetType && stakeWithinLimits
+      ? {
           betType: matchedBetType,
           selectedBalls: balls,
           bankerBalls: [],
@@ -190,7 +193,43 @@ export default function QuickPlayWidget() {
           maxWinning: potentialWin,
           numberOfLines,
           winningType: allowMachine ? winningType : 1,
-        };
+        }
+      : null;
+
+  // Booking: the same call as the Play page, for just this ticket. Guests can book too (they show as Anonymous).
+  const user = useAuthStore((s) => s.minimalUser);
+  const syncUser = useAuthStore((s) => s.syncUser);
+  const { handleBookBet, bookingLoading, bookedTicketId, setBookedTicketId } = usePlaceBet({
+    user,
+    betsList: quickBet ? [quickBet] : [],
+    selectedGame: activeGame
+      ? { gameID: activeGame.gameID, gameName: activeGame.gameName, endDateTime: activeGame.endDateTime }
+      : null,
+    // Keep the numbers on screen: the booking dialog shows the code for them
+    resetAllGames: () => {},
+    syncUser,
+  });
+
+  const handleBookTicket = async () => {
+    if (!activeGame) return;
+    if (!matchedBetType) {
+      toast.error("This bet isn't available right now. Open the Play page to book.");
+      return;
+    }
+    if (!quickBet) {
+      toast.error(
+        `Total stake for ${matchedBetType.napDescription || matchedBetType.description || activeMode.label} must be between ${formatCurrency(matchedBetType.minimumStake)} and ${formatCurrency(matchedBetType.maximumStake)}.`,
+      );
+      return;
+    }
+    await handleBookBet();
+  };
+
+  const handlePlayTicket = async () => {
+    if (activeGame) {
+      const sameGame = currentSelectedGame?.gameID === activeGame.gameID;
+      setSelectedGame(activeGame);
+      if (quickBet) {
         if (sameGame) {
           addBet(quickBet);
         } else {
@@ -706,17 +745,46 @@ export default function QuickPlayWidget() {
         </div>
       </div>
 
-      {/* Primary Action */}
-      <Button
-        type="button"
-        size="lg"
-        onClick={handlePlayTicket}
-        className="mt-4 w-full h-11 rounded-full bg-gradient-to-r from-[#ff005c] to-rose-500 hover:from-rose-500 hover:to-[#ff005c] text-white font-extrabold text-sm sm:text-base shadow-lg shadow-rose-500/30 transition-all hover:scale-[1.01] active:scale-[0.99] cursor-pointer"
-      >
-        <Sparkles className="w-4 h-4 mr-2" />
-        {activeGame ? "Play This Ticket" : "Go to Play Page"}
-        <ArrowRight className="w-4 h-4 ml-2" />
-      </Button>
+      {/* Actions: play it (three quarters) or book it for a shop (one quarter) */}
+      <div className="mt-4 grid grid-cols-4 gap-2">
+        <Button
+          type="button"
+          size="lg"
+          onClick={handlePlayTicket}
+          className={cn(
+            "w-full h-11 rounded-full bg-gradient-to-r from-[#ff005c] to-rose-500 hover:from-rose-500 hover:to-[#ff005c] text-white font-extrabold text-sm sm:text-base shadow-lg shadow-rose-500/30 transition-all hover:scale-[1.01] active:scale-[0.99] cursor-pointer",
+            activeGame ? "col-span-3" : "col-span-4",
+          )}
+        >
+          <Sparkles className="w-4 h-4 mr-2" />
+          {activeGame ? "Play This Ticket" : "Go to Play Page"}
+          <ArrowRight className="w-4 h-4 ml-2" />
+        </Button>
+        {activeGame && (
+          <Button
+            type="button"
+            size="lg"
+            onClick={handleBookTicket}
+            disabled={bookingLoading}
+            aria-label="Book this ticket"
+            title="Get a booking code to pay at any MaxiLotto shop"
+            className="col-span-1 w-full h-11 rounded-full border border-[#FFF100]/45 bg-[#FFF100]/10 px-2 text-[#FFF100] font-extrabold text-sm hover:bg-[#FFF100]/20 hover:border-[#FFF100]/70 transition-all active:scale-[0.97] cursor-pointer disabled:opacity-70"
+          >
+            {bookingLoading ? (
+              <Loader2 className="w-4 h-4 animate-spin" aria-hidden />
+            ) : (
+              <BookmarkCheck className="w-4 h-4 shrink-0" aria-hidden />
+            )}
+            <span>Book</span>
+          </Button>
+        )}
+      </div>
+      {/* The widget's backdrop blur would trap a fixed dialog inside it, so the dialog goes to the page body */}
+      {bookedTicketId != null &&
+        createPortal(
+          <BookedTicketDialog ticketId={bookedTicketId} onClose={() => setBookedTicketId(null)} />,
+          document.body,
+        )}
         </>
       )}
     </div>

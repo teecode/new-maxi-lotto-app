@@ -1,4 +1,7 @@
-import {createFileRoute, Link} from '@tanstack/react-router'
+import {createFileRoute, Link, useNavigate} from '@tanstack/react-router'
+import {LoadBookingCode} from '@/components/bookings/load-booking-code'
+import {bookedCodeToSlip} from '@/lib/booking-spotlight'
+import type {BookedCode} from '@/types/booking'
 import {Button} from "@/components/ui/button"
 import {useFetchDailyGames, useGetBetTypes} from "@/hooks/useGames"
 import {usePlaceBet} from "@/hooks/usePlaceBet"
@@ -31,8 +34,12 @@ import { PLAY_WHILE_YOU_WAIT_STORAGE, shouldShowPlayWhileYouWait } from '@/lib/p
 export const Route = createFileRoute('/_layout/play')({
   component: RouteComponent,
   // ?voucher=<id>: arrive ready to pay with that free ticket ("Play it now" on a voucher)
-  validateSearch: (search: Record<string, unknown>): { voucher?: string } =>
-    search.voucher ? {voucher: String(search.voucher)} : {},
+  // ?code=<booking code>: arrive with that booking's bets on the slip ("Play it" on a booking)
+  validateSearch: (search: Record<string, unknown>): { voucher?: string; code?: number } => ({
+    ...(search.voucher ? {voucher: String(search.voucher)} : {}),
+    // A number, so the address reads ?code=10004116 (text that looks like a number is written in quotes)
+    ...(Number(String(search.code ?? '').replace(/\D/g, '')) > 0 ? {code: Number(String(search.code).replace(/\D/g, ''))} : {}),
+  }),
 })
 
 const ALL_NUMBERS = Array.from({length: 90}, (_, i) => i + 1)
@@ -262,6 +269,37 @@ function RouteComponent() {
   }
 
   // A ticket is for one draw: switching draws empties My Games, with a way back
+  // A booking code: its draw and bets replace the slip (with Undo), and the slip opens to be checked and placed
+  const navigate = useNavigate()
+  const loadBookedCode = (booked: BookedCode) => {
+    const game = sortedGames.find((g) => g.gameID === booked.dailyGameId)
+    if (!game || isGameClosed(game.endDateTime)) {
+      toast.error(`Code ${booked.bookingCode} was for ${booked.gameName}, which has closed`, {
+        description: 'A booking only plays before its draw closes. Pick fresh numbers for the next draw.',
+      })
+      return false
+    }
+    const {bets, skipped} = bookedCodeToSlip(booked, betTypes ?? [])
+    if (bets.length === 0) {
+      toast.error(`The bets on code ${booked.bookingCode} are no longer offered`, {description: 'Pick your numbers for this draw instead.'})
+      return false
+    }
+    const previousGame = selectedGame
+    const previousBets: BetList[] = betsList
+    clearSelection()
+    setSelectedGame(game)
+    setBetsList(bets)
+    const betsWord = `${bets.length} ${bets.length === 1 ? 'bet' : 'bets'}`
+    toast.success(`Code ${booked.bookingCode} is on your ticket`, {
+      description: `${betsWord} on ${game.gameName}${skipped ? `; ${skipped} no longer offered, left out` : ''}. Check it, then place your bet.`,
+      ...(previousBets.length > 0 && previousGame
+        ? {action: {label: 'Undo', onClick: () => { setSelectedGame(previousGame); setBetsList(previousBets) }}}
+        : {}),
+    })
+    window.setTimeout(() => setSlipOpen(true), 350)
+    return true
+  }
+
   const handleSelectedGame = (game: Game) => {
     if (!game || game.gameID === selectedGame?.gameID) return
     const previousGame = selectedGame
@@ -319,6 +357,16 @@ function RouteComponent() {
             </div>
             {isAuthenticated && user && <WalletChip user={user}/>}
           </div>
+
+          {/* A booking code, booked here or for a shop: its bets go on the slip */}
+          <LoadBookingCode
+            page="play"
+            className="mb-4 sm:mb-5"
+            initialCode={search.code ? String(search.code) : undefined}
+            ready={!gamesLoading && !!betTypes}
+            onLoad={loadBookedCode}
+            onInitialHandled={() => navigate({to: '/play', search: (prev) => ({...prev, code: undefined}), replace: true})}
+          />
 
           {/* Arrived from "Play it now" on a free ticket */}
           {linkedVoucher && betsList.length === 0 && (

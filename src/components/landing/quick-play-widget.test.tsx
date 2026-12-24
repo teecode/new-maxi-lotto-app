@@ -1,6 +1,8 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render as rtlRender, screen, waitFor } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { ReactElement } from "react";
 import QuickPlayWidget from "./quick-play-widget";
 import { getLagosDateKey } from "@/lib/utils";
 import { useBetStore } from "@/store/bet-store";
@@ -10,7 +12,18 @@ const mockNavigate = vi.fn().mockResolvedValue(undefined);
 
 vi.mock("@tanstack/react-router", () => ({
   useNavigate: () => mockNavigate,
+  Link: ({ children }: { children: unknown }) => children,
 }));
+
+const mockBookBet = vi.fn();
+vi.mock("@/services/GameService", () => ({
+  bookBet: (...args: unknown[]) => mockBookBet(...args),
+  placeBet: vi.fn(),
+}));
+
+// The widget books through usePlaceBet, which refreshes queries afterwards
+const render = (ui: ReactElement) =>
+  rtlRender(<QueryClientProvider client={new QueryClient()}>{ui}</QueryClientProvider>);
 
 const futureEnd = new Date(Date.now() + 2 * 60 * 60 * 1000).toISOString();
 
@@ -111,6 +124,7 @@ describe("getLagosDateKey", () => {
 describe("QuickPlayWidget", () => {
   beforeEach(() => {
     mockNavigate.mockClear();
+    mockBookBet.mockReset();
     useBetStore.setState({ selectedGame: null, betsList: [] });
   });
 
@@ -150,6 +164,25 @@ describe("QuickPlayWidget", () => {
     expect(state.betsList[0].winningType).toBe(3);
     expect(state.betsList[0].maxWinning).toBe(144000);
     expect(mockNavigate).toHaveBeenCalledWith({ to: "/play" });
+  });
+
+  it("books the ticket on screen beside Play This Ticket and shows its code", async () => {
+    mockBookBet.mockResolvedValue({ ticketId: 10004200 });
+    render(<QuickPlayWidget />);
+
+    fireEvent.click(screen.getByRole("button", { name: "₦200" }));
+    fireEvent.click(screen.getByRole("button", { name: /Book this ticket/i }));
+
+    await waitFor(() => expect(mockBookBet).toHaveBeenCalledTimes(1));
+    const [payload, slips] = mockBookBet.mock.calls[0];
+    expect(payload).toMatchObject({ customerID: 0, dailyGameId: 42 });
+    expect(slips).toHaveLength(1);
+    expect(slips[0]).toMatchObject({ betTypeId: 2, bet2: [0], stakeperline: 200, lines: 1, winningType: 1 });
+    expect(slips[0].bet1).toHaveLength(2);
+    expect(await screen.findByText("10004200")).toBeTruthy();
+    // Booking does not touch the bet slip or leave the page
+    expect(useBetStore.getState().betsList).toHaveLength(0);
+    expect(mockNavigate).not.toHaveBeenCalled();
   });
 
   it("supports switching to Sure Balls 6/48 quick play and routing to /sure-balls with prefilled balls", () => {

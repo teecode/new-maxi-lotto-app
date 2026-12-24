@@ -12,6 +12,7 @@ import { format } from 'date-fns';
 
 import { Link } from '@tanstack/react-router';
 import { toast } from 'sonner';
+import ReferralInviteCard from '@/components/referral-invite-card';
 
 // Copies text, falling back to a hidden field where the clipboard API is not allowed (an http page, an old browser)
 async function copyText(text: string): Promise<boolean> {
@@ -138,6 +139,7 @@ function ReferralsPage() {
           
           {/* The link to share */}
           <ReferralLinkCard url={user?.referralUrl} code={user?.referralCode} />
+          {user?.referralUrl && <div className="mb-10"><ReferralInviteCard /></div>}
 
           {/* Stats Grid */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-10">

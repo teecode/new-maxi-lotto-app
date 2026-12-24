@@ -543,4 +543,14 @@ html {
 	.booking-ticker [data-slot='marquee'] > div ~ div {
 		display: none;
 	}
+	/* The closing-soon feed beside Forecast Kings: a list to scroll */
+	.closing-feed [data-slot='marquee'] {
+		overflow-y: auto;
+	}
+	.closing-feed [data-slot='marquee'] > div {
+		animation: none !important;
+	}
+	.closing-feed [data-slot='marquee'] > div ~ div {
+		display: none;
+	}
 }

@@ -57,7 +57,8 @@ export function BookedTicketDialog({ ticketId, onClose }: BookedTicketDialogProp
         </div>
 
         <p className="text-gray-600 font-medium mb-4 text-xs leading-relaxed">
-          Proceed to any <strong>MaxiLotto Shop</strong> near you to pay and print your ticket.
+          Pay at any <strong>MaxiLotto Shop</strong> near you, or play it online before the draw closes: enter the code
+          in <strong>Have a booking code?</strong> on the Play page.
         </p>
 
         <p className="mb-6 flex items-start gap-2 rounded-xl bg-amber-50 px-3 py-2.5 text-left text-[11px] leading-relaxed text-amber-900">
