@@ -8,6 +8,7 @@ import { cn, formatCurrency } from "@/lib/utils";
 import { PROMO } from "@/content/promotions";
 import useAuthStore from "@/store/authStore";
 import QuickPlayWidget from "@/components/landing/quick-play-widget";
+import { FestiveHeroDecor } from "@/components/festive/festive-decor";
 
 interface SlideData {
   id: number;
@@ -163,6 +164,9 @@ export default function HeroCarousel() {
         className="pointer-events-none absolute -top-32 -left-32 h-96 w-96 rounded-full bg-cyan-500/20 blur-3xl"
         aria-hidden
       />
+
+      {/* Christmas flakes / New Year fireworks, 15 Dec – 10 Jan only (renders nothing otherwise) */}
+      <FestiveHeroDecor />
 
       {/* Foreground Split Content */}
       <div className="container relative z-10">

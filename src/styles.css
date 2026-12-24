@@ -554,3 +554,107 @@ html {
 		display: none;
 	}
 }
+
+/* === Festive season on the landing page (src/lib/festive-season.ts): 15 Dec – 10 Jan, Lagos time ===
+   Pieces set their own timing with --festive-duration / --festive-delay (and --a / --r for sparks). */
+.festive-layer {
+	container-type: size;
+}
+.festive-fall-piece {
+	opacity: 0;
+	animation: festive-fall var(--festive-duration, 12s) linear var(--festive-delay, 0s) infinite;
+}
+.festive-ornament {
+	transform-origin: 50% 0;
+	animation: festive-sway var(--festive-duration, 4s) ease-in-out var(--festive-delay, 0s) infinite alternate;
+}
+.festive-bulb {
+	animation: festive-twinkle var(--festive-duration, 1.8s) ease-in-out var(--festive-delay, 0s) infinite;
+}
+.festive-spark {
+	opacity: 0;
+	transform-origin: 50% 50%;
+	animation: festive-burst 3.6s cubic-bezier(0.15, 0.7, 0.3, 1) var(--festive-delay, 0s) infinite;
+}
+.festive-flash {
+	opacity: 0;
+	animation: festive-flash 3.6s ease-out var(--festive-delay, 0s) infinite;
+}
+
+@keyframes festive-fall {
+	0% {
+		opacity: 0;
+		transform: translate3d(0, -8cqh, 0) rotate(0deg);
+	}
+	10%,
+	88% {
+		opacity: var(--festive-opacity, 0.8);
+	}
+	100% {
+		opacity: 0;
+		transform: translate3d(var(--festive-drift, 20px), 108cqh, 0) rotate(var(--festive-spin, 180deg));
+	}
+}
+@keyframes festive-sway {
+	from {
+		transform: rotate(-4deg);
+	}
+	to {
+		transform: rotate(4deg);
+	}
+}
+@keyframes festive-twinkle {
+	0%,
+	100% {
+		opacity: 1;
+	}
+	50% {
+		opacity: 0.35;
+	}
+}
+@keyframes festive-burst {
+	0% {
+		opacity: 0;
+		transform: rotate(var(--a)) translateY(0) scaleY(0.4);
+	}
+	6% {
+		opacity: 1;
+	}
+	45% {
+		opacity: 0.85;
+		transform: rotate(var(--a)) translateY(calc(var(--r) * -1)) scaleY(1);
+	}
+	60%,
+	100% {
+		opacity: 0;
+		transform: rotate(var(--a)) translateY(calc(var(--r) * -1.12)) scaleY(0.5);
+	}
+}
+@keyframes festive-flash {
+	0% {
+		opacity: 0;
+		transform: scale(0.2);
+	}
+	6% {
+		opacity: 1;
+		transform: scale(1);
+	}
+	35%,
+	100% {
+		opacity: 0;
+		transform: scale(1.8);
+	}
+}
+
+/* With reduced motion the lights stay lit and the baubles hang still; nothing falls or bursts */
+@media (prefers-reduced-motion: reduce) {
+	.festive-motion,
+	.festive-motion * {
+		animation: none !important;
+	}
+	.festive-fall-piece,
+	.festive-spark,
+	.festive-flash {
+		display: none;
+	}
+}

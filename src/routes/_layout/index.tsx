@@ -22,6 +22,7 @@ import SureballLandingSpotlight from '@/components/landing/sureball-landing-spot
 import RecentWinnersSection from '@/components/landing/recent-winners-section'
 import LiveBookingsTicker from '@/components/bookings/live-bookings-ticker'
 import ForecastKingsSection from '@/components/bookings/forecast-kings-section'
+import FestiveGreeting from '@/components/festive/festive-greeting'
 import { RichText } from '@/components/content/content-sections'
 import { HOME_ABOUT_HEADING, HOME_ABOUT_POINTS, HOME_ABOUT_TEXT } from '@/content/home'
 
@@ -56,6 +57,9 @@ function App() {
     <>
       {/* === Split Action Hero + Quick-Pick Widget === */}
       <HeroCarousel />
+
+      {/* === Season's greetings: Christmas 15–31 Dec, Happy New Year 1–10 Jan (hidden the rest of the year) === */}
+      <FestiveGreeting />
 
       {/* === Live booking codes on open draws (hidden while there are none) === */}
       <LiveBookingsTicker />
