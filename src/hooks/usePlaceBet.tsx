@@ -2,14 +2,15 @@ import { toast } from "sonner"
 import { placeBet, bookBet } from "@/services/GameService"
 import { useState } from "react"
 import type { MinimalUser } from "@/types/user"
-import type { BetList } from "@/types/game"
+import type { BetList, Game } from "@/types/game"
+import { isDrawAvailable } from "@/lib/draw-availability"
 import { useQueryClient } from "@tanstack/react-query"
 import { CLOSING_BOOKINGS_KEY, LIVE_BOOKINGS_KEY, MY_BOOKINGS_KEY } from "@/hooks/useBookings"
 
 interface PlaceBetProps {
   user?: MinimalUser | null
   betsList: BetList[]
-  selectedGame: { gameID: number; gameName?: string; endDateTime?: string } | null
+  selectedGame: Game | null
   resetAllGames: () => void
   syncUser: () => Promise<void>
   ticketType?: number // Added
@@ -41,6 +42,11 @@ export const usePlaceBet = ({
 
   const handlePlaceBet = async () => {
     // ... (Checks 1 & 2 remain the same) ...
+
+    if (!selectedGame || !isDrawAvailable(selectedGame)) {
+      toast.error("This draw is unavailable. Please choose another draw.")
+      return
+    }
 
     if (!betsList.length) {
       toast.error("No game played")
@@ -160,6 +166,11 @@ export const usePlaceBet = ({
   }
 
   const handleBookBet = async () => {
+    if (!selectedGame || !isDrawAvailable(selectedGame)) {
+      toast.error("This draw is unavailable. Please choose another draw.")
+      return
+    }
+
     if (!betsList.length) {
       toast.error("No game played")
       return

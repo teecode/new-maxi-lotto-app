@@ -39,7 +39,7 @@ export const fetchDailyGames = async (): Promise<Game[]> => {
 	try {
 		// v1 / dailygame / get;
 		const response = await apiClient.get<Game[]>('v1/draw/get');
-		return response.data;
+		return response.status === 204 ? [] : response.data;
 	} catch (error: any) {
 		if (error.response && error.response.data) {
 			throw new Error(

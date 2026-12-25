@@ -110,10 +110,11 @@ export default function DrawPicker({ games, selectedGameId, onSelect, loading, h
         {games.map((game) => {
           const closesIn = closesInLabel(game.endDateTime, now)
           const closed = closesIn === null
-          const active = selectedGameId === game.gameID
+          const unavailable = !game.isActive || closed
+          const active = !unavailable && selectedGameId === game.gameID
           const minutesLeft = (gameTimeMs(game.endDateTime) - now) / 60_000
-          const urgent = !closed && minutesLeft < 15
-          const soon = !closed && minutesLeft < 60
+          const urgent = !unavailable && minutesLeft < 15
+          const soon = !unavailable && minutesLeft < 60
 
           return (
             <button
@@ -121,14 +122,14 @@ export default function DrawPicker({ games, selectedGameId, onSelect, loading, h
               type="button"
               role="radio"
               aria-checked={active}
-              aria-disabled={closed || undefined}
-              onClick={() => !closed && onSelect(game)}
+              aria-disabled={unavailable || undefined}
+              onClick={() => !unavailable && onSelect(game)}
               className={cn(
                 'group relative w-[11.5rem] shrink-0 snap-start rounded-2xl p-2.5 text-left transition-all duration-200 sm:w-56 sm:p-3',
                 'focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-white/60',
                 active
                   ? 'bg-white shadow-[0_10px_30px_-10px_rgba(10,75,127,0.6)] ring-[3px] ring-[#FFF100]'
-                  : closed
+                  : unavailable
                     ? 'cursor-not-allowed bg-white/45 ring-1 ring-white/30'
                     : 'cursor-pointer bg-white/90 ring-1 ring-white/60 hover:-translate-y-0.5 hover:bg-white hover:shadow-lg'
               )}
@@ -137,7 +138,7 @@ export default function DrawPicker({ games, selectedGameId, onSelect, loading, h
                 <span
                   className={cn(
                     'flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-[10px] bg-gradient-to-br from-[#0185B6] to-[#01B1A8] p-0.5 sm:size-10 sm:rounded-xl',
-                    closed && 'grayscale'
+                    unavailable && 'grayscale'
                   )}
                 >
                   <Image
@@ -149,7 +150,7 @@ export default function DrawPicker({ games, selectedGameId, onSelect, loading, h
                   />
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className={cn('block truncate font-montserrat text-sm font-extrabold', closed ? 'text-slate-500' : 'text-[#0A4B7F]')}>
+                  <span className={cn('block truncate font-montserrat text-sm font-extrabold', unavailable ? 'text-slate-500' : 'text-[#0A4B7F]')}>
                     {game.gameName}
                   </span>
                   <span className="block truncate text-xs font-medium text-slate-500">
@@ -168,9 +169,9 @@ export default function DrawPicker({ games, selectedGameId, onSelect, loading, h
               </div>
 
               <div className="mt-2 flex items-center justify-between gap-2 sm:mt-3">
-                {closed ? (
+                {unavailable ? (
                   <span className="inline-flex items-center gap-1 rounded-full bg-slate-200 px-2 py-0.5 text-[11px] font-bold text-slate-500">
-                    <Lock className="size-3" aria-hidden /> Closed
+                    <Lock className="size-3" aria-hidden /> {closed ? 'Closed' : 'Unavailable'}
                   </span>
                 ) : (
                   <span
@@ -182,7 +183,7 @@ export default function DrawPicker({ games, selectedGameId, onSelect, loading, h
                     <Clock3 className="size-3" aria-hidden /> Closes in {closesIn}
                   </span>
                 )}
-                {!closed && (
+                {!unavailable && (
                   <span className={cn('hidden text-[11px] font-black uppercase tracking-wide sm:inline', active ? 'text-[#0185B6]' : 'text-slate-400 group-hover:text-[#0185B6]')}>
                     {active ? 'Playing' : 'Play'}
                   </span>

@@ -4,6 +4,7 @@ import { Image } from "@unpic/react";
 import { cn, finalImagePath } from "@/lib/utils";
 import { useBetStore } from "@/store/bet-store";
 import type { Game } from "@/types/game";
+import { isDrawAvailable } from "@/lib/draw-availability";
 
 interface GameCardProps {
   name: string;
@@ -16,8 +17,10 @@ interface GameCardProps {
 const GameCard = ({ name, className, image, game }: GameCardProps) => {
   const navigate = useNavigate();
   const { setSelectedGame } = useBetStore();
+  const unavailable = !!game && !isDrawAvailable(game);
 
   const handleClick = async () => {
+    if (unavailable) return;
     if (game) {
       setSelectedGame(game);
     }
@@ -28,6 +31,7 @@ const GameCard = ({ name, className, image, game }: GameCardProps) => {
     <button
       type="button"
       onClick={handleClick}
+      disabled={unavailable}
       className={cn(
         "group bg-white/10 hover:bg-white/20 backdrop-blur-md inline-flex items-center gap-3.5 px-5 py-3.5 rounded-2xl border border-white/15 hover:border-cyan-400/50 shadow-lg hover:shadow-cyan-500/20 hover:-translate-y-0.5 transition-all duration-300 min-w-44 h-20 cursor-pointer text-left",
         className,
@@ -47,7 +51,7 @@ const GameCard = ({ name, className, image, game }: GameCardProps) => {
           {name}
         </h3>
         <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-cyan-300/90 group-hover:text-[#FFF100] transition-colors">
-          Play Now <ArrowUpRight className="w-3 h-3" />
+          {unavailable ? "Unavailable" : <>Play Now <ArrowUpRight className="w-3 h-3" /></>}
         </span>
       </div>
     </button>

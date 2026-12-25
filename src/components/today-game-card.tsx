@@ -4,6 +4,7 @@ import Countdown from "@/components/count-down.tsx";
 import { Image } from "@unpic/react";
 import { cn, finalImagePath } from "@/lib/utils.ts";
 import { isGameClosed, timeOnlyFormat } from "@/lib/game-time";
+import { isDrawAvailable } from "@/lib/draw-availability";
 import { useBetStore } from "@/store/bet-store.ts";
 import { useNavigate } from "@tanstack/react-router";
 import { Clock, Flame } from "lucide-react";
@@ -19,11 +20,12 @@ const TodayGameCard = ({ game, isEven, className }: TodayGameCardProps) => {
   const navigate = useNavigate();
 
   const closed = isGameClosed(game.endDateTime);
+  const unavailable = !isDrawAvailable(game);
   const msRemaining = new Date(game.endDateTime).getTime() - Date.now();
-  const isClosingSoon = !closed && msRemaining > 0 && msRemaining <= 30 * 60 * 1000;
+  const isClosingSoon = !unavailable && msRemaining > 0 && msRemaining <= 30 * 60 * 1000;
 
   const playGame = async (selected: Game) => {
-    if (selected) {
+    if (isDrawAvailable(selected)) {
       setSelectedGame(selected);
       await navigate({ to: "/play" });
     }
@@ -33,7 +35,7 @@ const TodayGameCard = ({ game, isEven, className }: TodayGameCardProps) => {
     <div
       className={cn(
         "relative flex flex-col justify-between overflow-hidden rounded-3xl p-5 sm:p-6 shadow-lg hover:shadow-xl hover:-translate-y-1 transition-all duration-300 w-full h-full",
-        closed
+        unavailable
           ? "bg-gradient-to-br from-slate-700 to-slate-800 border border-slate-600/40 opacity-85"
           : isEven
             ? "bg-gradient-to-br from-teal-500 to-teal-700 border border-teal-400/30"
@@ -51,9 +53,9 @@ const TodayGameCard = ({ game, isEven, className }: TodayGameCardProps) => {
           <span className="inline-flex items-center gap-1 rounded-full bg-[#FFF100] px-2.5 py-0.5 text-[10px] font-black uppercase tracking-wider text-[#0A4B7F] animate-pulse">
             <Flame className="w-3 h-3" /> Closing Soon
           </span>
-        ) : closed ? (
+        ) : unavailable ? (
           <span className="rounded-full bg-white/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-white/80">
-            Closed
+            {closed ? "Closed" : "Unavailable"}
           </span>
         ) : (
           <span className="rounded-full bg-emerald-400/20 border border-emerald-300/30 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-100">
@@ -85,10 +87,10 @@ const TodayGameCard = ({ game, isEven, className }: TodayGameCardProps) => {
 
         <div className="flex flex-col items-center w-full bg-black/15 rounded-2xl py-3 px-4 backdrop-blur-sm">
           <span className="text-white/80 text-[11px] uppercase tracking-wider font-semibold mb-0.5">
-            {closed ? "Draw Status" : "Next Draw in"}
+            {unavailable ? "Draw Status" : "Next Draw in"}
           </span>
           <span className="block text-white font-mono text-base sm:text-lg tracking-wider font-bold tabular-nums">
-            <Countdown targetDate={game.endDateTime} />
+            {unavailable && !closed ? "Unavailable" : <Countdown targetDate={game.endDateTime} />}
           </span>
         </div>
 
@@ -98,15 +100,15 @@ const TodayGameCard = ({ game, isEven, className }: TodayGameCardProps) => {
           size="lg"
           className={cn(
             "w-full h-11 mt-1 rounded-full font-bold shadow-lg transition-all duration-300 cursor-pointer",
-            closed
+            unavailable
               ? "bg-white/20 text-white/80 hover:bg-white/20 cursor-not-allowed"
               : isEven
                 ? "bg-[#FFE84A] text-teal-950 hover:bg-[#ffe01a]"
                 : "bg-white text-blue-700 hover:bg-slate-50",
           )}
-          disabled={closed}
+          disabled={unavailable}
         >
-          {closed ? "Game Closed" : "Play Now"}
+          {closed ? "Game Closed" : unavailable ? "Unavailable" : "Play Now"}
         </Button>
       </div>
 

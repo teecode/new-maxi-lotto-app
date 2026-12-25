@@ -16,7 +16,8 @@ import {
   SUREBALL_COLOURS,
   SUREBALLS_CLIENT_CLOSE_MARGIN_MS,
 } from "@/services/SureballService";
-import { isGameClosed, timeOnlyFormat } from "@/lib/game-time";
+import { timeOnlyFormat } from "@/lib/game-time";
+import { isDrawAvailable } from "@/lib/draw-availability";
 import { cn, combination, formatCurrency } from "@/lib/utils";
 import { useBetStore } from "@/store/bet-store";
 import useAuthStore from "@/store/authStore";
@@ -113,7 +114,7 @@ export default function QuickPlayWidget() {
   const openGames = useMemo(() => {
     if (!games?.length) return [];
     return games
-      .filter((g) => !isGameClosed(g.endDateTime))
+      .filter(isDrawAvailable)
       .sort((a, b) => new Date(a.endDateTime).getTime() - new Date(b.endDateTime).getTime());
   }, [games]);
 
@@ -202,9 +203,7 @@ export default function QuickPlayWidget() {
   const { handleBookBet, bookingLoading, bookedTicketId, setBookedTicketId } = usePlaceBet({
     user,
     betsList: quickBet ? [quickBet] : [],
-    selectedGame: activeGame
-      ? { gameID: activeGame.gameID, gameName: activeGame.gameName, endDateTime: activeGame.endDateTime }
-      : null,
+    selectedGame: activeGame ?? null,
     // Keep the numbers on screen: the booking dialog shows the code for them
     resetAllGames: () => {},
     syncUser,

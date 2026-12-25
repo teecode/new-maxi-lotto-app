@@ -16,6 +16,7 @@ vi.mock("@tanstack/react-router", () => ({
 }));
 
 const mockBookBet = vi.fn();
+let mockGames: Game[];
 vi.mock("@/services/GameService", () => ({
   bookBet: (...args: unknown[]) => mockBookBet(...args),
   placeBet: vi.fn(),
@@ -78,7 +79,7 @@ const mockBetTypes: BetType[] = [
 ];
 
 vi.mock("@/hooks/useGames", () => ({
-  useFetchDailyGames: () => ({ data: [mockGame], isLoading: false }),
+  useFetchDailyGames: () => ({ data: mockGames, isLoading: false }),
   useGetBetTypes: () => ({ data: mockBetTypes }),
 }));
 
@@ -125,6 +126,7 @@ describe("QuickPlayWidget", () => {
   beforeEach(() => {
     mockNavigate.mockClear();
     mockBookBet.mockReset();
+    mockGames = [mockGame];
     useBetStore.setState({ selectedGame: null, betsList: [] });
   });
 
@@ -183,6 +185,13 @@ describe("QuickPlayWidget", () => {
     // Booking does not touch the bet slip or leave the page
     expect(useBetStore.getState().betsList).toHaveLength(0);
     expect(mockNavigate).not.toHaveBeenCalled();
+  });
+
+  it("does not offer an inactive upcoming draw in quick play", () => {
+    mockGames = [{ ...mockGame, isActive: false }];
+    render(<QuickPlayWidget />);
+    expect(screen.queryByText("MIDDAY 5/90")).toBeNull();
+    expect(screen.queryByRole("button", { name: /Book this ticket/i })).toBeNull();
   });
 
   it("supports switching to Sure Balls 6/48 quick play and routing to /sure-balls with prefilled balls", () => {

@@ -8,7 +8,7 @@ import GameCard from '@/components/game-card'
 import GameCardSkeleton from '@/components/game-card-skeleton'
 import LatestDrawTicket from '@/components/latest-draw-ticket'
 import { getLagosDateKey } from '@/lib/utils'
-import { isGameClosed } from '@/lib/game-time'
+import { isDrawAvailable } from '@/lib/draw-availability'
 import TodayGameSlider from '@/components/today-games-slider'
 import type { EmblaOptionsType } from 'embla-carousel'
 import { ArrowRight, CalendarClock, ChevronRight } from 'lucide-react'
@@ -44,8 +44,8 @@ function App() {
         return gameDate === todayLagos
       })
       .sort((a, b) => {
-        const aClosed = isGameClosed(a.endDateTime)
-        const bClosed = isGameClosed(b.endDateTime)
+        const aClosed = !isDrawAvailable(a)
+        const bClosed = !isDrawAvailable(b)
         if (aClosed !== bClosed) return aClosed ? 1 : -1
         return new Date(a.endDateTime).getTime() - new Date(b.endDateTime).getTime()
       })

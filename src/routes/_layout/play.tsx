@@ -25,7 +25,7 @@ import {useRuleNames} from '@/components/bonus/voucher-card'
 import {useMyVouchers, useRefreshBonuses} from '@/hooks/useBonusPromotions'
 import {checkVoucher, naira, ticketTypeFits} from '@/lib/bonus-words'
 import {sortGamesForPlay} from '@/lib/sort-games'
-import {isGameClosed} from '@/lib/game-time'
+import {isDrawAvailable, resolveSelectedDraw} from '@/lib/draw-availability'
 import {useSureballRules} from '@/hooks/useSureballs'
 import {cn} from '@/lib/utils'
 import { PlayWhileYouWaitDialog, type WaitPromptPayload } from '@/components/play/PlayWhileYouWaitDialog'
@@ -81,11 +81,12 @@ function RouteComponent() {
   const [slipOpen, setSlipOpen] = useState(false)
   const wide = useWideScreen()
 
-  const {betsList, selectedGame, addBet, removeBet, clearBets, setSelectedGame, setBetsList} = useBetStore()
+  const {betsList, selectedGame: savedGame, addBet, removeBet, clearBets, setSelectedGame, setBetsList} = useBetStore()
   const {isAuthenticated, minimalUser: user, syncUser} = useAuthStore(state => state)
 
   const {data: betTypes} = useGetBetTypes()
   const {data: games, isLoading: gamesLoading} = useFetchDailyGames()
+  const selectedGame = useMemo(() => resolveSelectedDraw(savedGame, games), [savedGame, games])
   const {data: favoriteBalls} = useFetchFavouriteBalls(user)
   const {data: sureballRules} = useSureballRules()
 
@@ -94,7 +95,7 @@ function RouteComponent() {
   // Auto-select the soonest open draw if none is chosen yet
   useEffect(() => {
     if (!selectedGame && sortedGames.length > 0) {
-      const firstOpen = sortedGames.find((g) => !isGameClosed(g.endDateTime))
+      const firstOpen = sortedGames.find(isDrawAvailable)
       if (firstOpen) setSelectedGame(firstOpen)
     }
   }, [selectedGame, sortedGames, setSelectedGame])
@@ -273,9 +274,9 @@ function RouteComponent() {
   const navigate = useNavigate()
   const loadBookedCode = (booked: BookedCode) => {
     const game = sortedGames.find((g) => g.gameID === booked.dailyGameId)
-    if (!game || isGameClosed(game.endDateTime)) {
-      toast.error(`Code ${booked.bookingCode} was for ${booked.gameName}, which has closed`, {
-        description: 'A booking only plays before its draw closes. Pick fresh numbers for the next draw.',
+    if (!game || !isDrawAvailable(game)) {
+      toast.error(`Code ${booked.bookingCode} was for ${booked.gameName}, which is unavailable`, {
+        description: 'Pick fresh numbers for an available draw.',
       })
       return false
     }
@@ -393,6 +394,11 @@ function RouteComponent() {
               onSelect={handleSelectedGame}
               loading={gamesLoading}
             />
+            {selectedGame && !gamesLoading && !isDrawAvailable(selectedGame) && (
+              <p role="status" className="mt-2 text-sm font-semibold text-white">
+                {selectedGame.gameName} is unavailable. Choose another draw to play.
+              </p>
+            )}
           </div>
 
           <div className="grid grid-cols-1 items-start gap-4 sm:gap-6 lg:grid-cols-12">
@@ -415,7 +421,7 @@ function RouteComponent() {
                           type="button"
                           role="radio"
                           aria-checked={active}
-                          disabled={!selectedGame}
+                          disabled={!selectedGame || !isDrawAvailable(selectedGame)}
                           onClick={() => chooseBetType(bt)}
                           className={cn(
                             "inline-flex shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-extrabold whitespace-nowrap transition-all sm:text-[13px]",
@@ -674,7 +680,7 @@ function RouteComponent() {
                       <Button
                         type="button"
                         onClick={handlePlaceBet}
-                        disabled={loading || bookingLoading || (!!voucher && !voucherCheck?.ok)}
+                        disabled={!selectedGame || !isDrawAvailable(selectedGame) || loading || bookingLoading || (!!voucher && !voucherCheck?.ok)}
                         className="h-12 w-full cursor-pointer rounded-xl bg-[#FFF100] text-base font-black text-[#0A4B7F] shadow-lg shadow-[#FFF100]/30 transition-all hover:bg-[#ffe84a] disabled:opacity-50"
                       >
                         {loading ? 'Placing Bet...' : voucher ? 'Place Bet with Free Ticket' : 'Place Bet'}
@@ -683,7 +689,7 @@ function RouteComponent() {
                         type="button"
                         variant="outline"
                         onClick={handleBookBet}
-                        disabled={loading || bookingLoading}
+                        disabled={!selectedGame || !isDrawAvailable(selectedGame) || loading || bookingLoading}
                         className="h-11 w-full cursor-pointer rounded-xl border-2 border-[#0A4B7F]/15 bg-white text-sm font-bold text-[#0A4B7F] hover:bg-[#0185B6]/5 disabled:opacity-50"
                       >
                         {bookingLoading ? 'Booking...' : 'Book A Bet'}
@@ -791,7 +797,7 @@ function RouteComponent() {
                         type="button"
                         size="sm"
                         onClick={handlePlaceBet}
-                        disabled={loading || bookingLoading || (!!voucher && !voucherCheck?.ok)}
+                        disabled={!selectedGame || !isDrawAvailable(selectedGame) || loading || bookingLoading || (!!voucher && !voucherCheck?.ok)}
                         className="rounded-full bg-[#FFF100] px-4 text-xs font-black text-[#0A4B7F] hover:bg-[#ffe84a]"
                       >
                         {loading ? 'Placing...' : 'Place Bet'}

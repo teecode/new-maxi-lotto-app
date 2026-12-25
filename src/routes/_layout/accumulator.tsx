@@ -18,7 +18,7 @@ import WalletChip from '@/components/play/wallet-chip'
 import SlipSheet, {useWideScreen} from '@/components/play/slip-sheet'
 import {cn, formatCurrency} from "@/lib/utils"
 import {sortGamesForPlay} from "@/lib/sort-games"
-import {isGameClosed} from "@/lib/game-time"
+import {isDrawAvailable, resolveSelectedDraw} from "@/lib/draw-availability"
 import {buildMarketGroups, type MarketRow} from "@/lib/accumulator-markets"
 import { ContentSections } from '@/components/content/content-sections'
 import { ACCUMULATOR_SECTIONS } from '@/content/accumulator'
@@ -66,7 +66,7 @@ function AccumulatorPage() {
   const wide = useWideScreen()
 
   // Use bet store for selected game to ensure the draw picker highlights it
-  const {selectedGame, setSelectedGame} = useBetStore()
+  const {selectedGame: savedGame, setSelectedGame} = useBetStore()
 
   const MIN_STAKE = 50
   const MAX_POTENTIAL_WIN = 500000
@@ -80,12 +80,13 @@ function AccumulatorPage() {
   const {data: blockingRules} = useGetBlockingRules()
   const {isAuthenticated, minimalUser: user, syncUser} = useAuthStore(state => state)
   const {data: games, isLoading: gamesLoading} = useFetchDailyGames()
+  const selectedGame = useMemo(() => resolveSelectedDraw(savedGame, games), [savedGame, games])
 
   const sortedGames = useMemo(() => (games ? sortGamesForPlay(games) : []), [games])
 
   useEffect(() => {
     if (!selectedGame && sortedGames.length > 0) {
-      const firstOpen = sortedGames.find((g) => !isGameClosed(g.endDateTime))
+      const firstOpen = sortedGames.find(isDrawAvailable)
       if (firstOpen) setSelectedGame(firstOpen)
     }
   }, [selectedGame, sortedGames, setSelectedGame])
@@ -173,9 +174,9 @@ function AccumulatorPage() {
   // An accumulator booking code: its draw, legs, stake and draw set replace the slip, which opens to be placed
   const loadBookedCode = (booked: BookedCode) => {
     const game = sortedGames.find((g) => g.gameID === booked.dailyGameId)
-    if (!game || isGameClosed(game.endDateTime)) {
-      toast.error(`Code ${booked.bookingCode} was for ${booked.gameName}, which has closed`, {
-        description: 'A booking only plays before its draw closes. Build a fresh accumulator for the next draw.',
+    if (!game || !isDrawAvailable(game)) {
+      toast.error(`Code ${booked.bookingCode} was for ${booked.gameName}, which is unavailable`, {
+        description: 'Build a fresh accumulator for an available draw.',
       })
       return false
     }
@@ -247,10 +248,12 @@ function AccumulatorPage() {
 
   const legsShort = Math.max(0, 2 - accumulatorLegs.length)
   const overMax = potentialWin > MAX_POTENTIAL_WIN
-  const cannotBook = accumulatorLegs.length < 2 || !selectedGame || loading || bookingLoading || stakeAmount < MIN_STAKE || overMax
+  const cannotBook = accumulatorLegs.length < 2 || !selectedGame || !isDrawAvailable(selectedGame) || loading || bookingLoading || stakeAmount < MIN_STAKE || overMax
   // What still stops the ticket, in the order a player meets it
   const blocker = !selectedGame
     ? 'Choose a draw'
+    : !isDrawAvailable(selectedGame)
+      ? 'This draw is unavailable. Choose another draw.'
     : legsShort > 0
       ? `Add ${legsShort} more selection${legsShort > 1 ? 's' : ''}: an accumulator needs at least 2`
       : stakeAmount < MIN_STAKE
@@ -333,6 +336,11 @@ function AccumulatorPage() {
               onSelect={handleSelectedGame}
               loading={gamesLoading}
             />
+            {selectedGame && !gamesLoading && !isDrawAvailable(selectedGame) && (
+              <p role="status" className="mt-2 text-sm font-semibold text-white">
+                {selectedGame.gameName} is unavailable. Choose another draw to play.
+              </p>
+            )}
           </div>
 
           <div className="grid grid-cols-1 items-start gap-4 sm:gap-6 lg:grid-cols-12">

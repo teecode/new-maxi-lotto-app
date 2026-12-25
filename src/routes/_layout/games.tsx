@@ -8,6 +8,7 @@ import moment from 'moment';
 import { Spinner } from '@/components/ui/spinner'
 import { cn, finalImagePath } from '@/lib/utils'
 import { isGameClosed } from '@/lib/game-time'
+import { isDrawAvailable } from '@/lib/draw-availability'
 import type { Game } from "@/types/game.ts";
 import Countdown from "@/components/count-down.tsx";
 import { Badge } from "@/components/ui/badge.tsx";
@@ -31,7 +32,7 @@ function RouteComponent() {
   const todayGames = games || [];
 
   const playGame = async (game: Game) => {
-    if (game && !isGameClosed(game.endDateTime)) {
+    if (isDrawAvailable(game)) {
       setSelectedGame(game)
       await navigate({ to: "/play" })
     }
@@ -76,12 +77,13 @@ function RouteComponent() {
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                     {groupGamesByDate[date].map((game: Game) => {
                       const closed = isGameClosed(game.endDateTime);
+                      const unavailable = !isDrawAvailable(game);
                       return (
                         <div 
                           key={game.gameID} 
                           className={cn(
                             "group relative bg-white rounded-3xl overflow-hidden border border-gray-100 shadow-sm hover:shadow-2xl transition-all duration-500",
-                            closed && "opacity-75 grayscale-[0.5]"
+                            unavailable && "opacity-75 grayscale-[0.5]"
                           )}
                         >
                           {/* Banner/Image Area */}
@@ -124,14 +126,14 @@ function RouteComponent() {
                               <div className="space-y-1">
                                 <p className="text-[10px] uppercase font-bold text-gray-400 tracking-wider">Status</p>
                                 <div className="flex items-center gap-2">
-                                  <div className={cn("size-2 rounded-full", closed ? "bg-red-500" : "bg-green-500 animate-pulse")} />
-                                  <span className={cn("text-xs font-bold uppercase", closed ? "text-red-500" : "text-green-600")}>
-                                    {closed ? "Draw Closed" : "Accepting Bets"}
+                                  <div className={cn("size-2 rounded-full", unavailable ? "bg-red-500" : "bg-green-500 animate-pulse")} />
+                                  <span className={cn("text-xs font-bold uppercase", unavailable ? "text-red-500" : "text-green-600")}>
+                                    {closed ? "Draw Closed" : unavailable ? "Unavailable" : "Accepting Bets"}
                                   </span>
                                 </div>
                               </div>
 
-                              {!closed && (
+                              {!unavailable && (
                                 <div className="text-right">
                                   <p className="text-[10px] uppercase font-bold text-gray-400 tracking-wider mb-1">Time Left</p>
                                   <div className="text-[#0A4B7F] font-black text-sm font-mono">
@@ -143,18 +145,18 @@ function RouteComponent() {
 
                             <Button 
                               onClick={() => playGame(game)}
-                              disabled={closed}
+                              disabled={unavailable}
                               className={cn(
                                 "w-full h-12 rounded-2xl font-black uppercase tracking-wider text-sm gap-2 transition-all",
-                                closed 
+                                unavailable
                                   ? "bg-gray-100 text-gray-400 border-gray-200 cursor-not-allowed" 
                                   : "bg-gradient-to-r from-[#0A4B7F] to-[#0185B6] text-white shadow-lg shadow-blue-900/10 hover:shadow-blue-900/20 active:scale-[0.98]"
                               )}
                             >
-                              {closed ? (
+                              {unavailable ? (
                                 <>
                                   <Clock className="size-4" />
-                                  Expired
+                                  {closed ? "Expired" : "Unavailable"}
                                 </>
                               ) : (
                                 <>
