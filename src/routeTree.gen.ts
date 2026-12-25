@@ -50,10 +50,12 @@ import { Route as AuthenticatedTicketsIndexRouteImport } from './routes/_authent
 import { Route as AuthenticatedReferralsIndexRouteImport } from './routes/_authenticated/referrals/index'
 import { Route as AuthenticatedPayoutsIndexRouteImport } from './routes/_authenticated/payouts/index'
 import { Route as AuthenticatedDepositIndexRouteImport } from './routes/_authenticated/deposit/index'
+import { Route as LayoutSTokenRouteImport } from './routes/_layout/s.$token'
 import { Route as AuthenticatedTicketsTicketIdRouteImport } from './routes/_authenticated/tickets/$ticketId'
 import { Route as AuthenticatedSettingsVerifyEmailRouteImport } from './routes/_authenticated/settings/verify-email'
 import { Route as AuthenticatedSettingsReferralRouteImport } from './routes/_authenticated/settings/referral'
 import { Route as AuthenticatedSettingsProfileRouteImport } from './routes/_authenticated/settings/profile'
+import { Route as AuthenticatedSettingsNotificationsRouteImport } from './routes/_authenticated/settings/notifications'
 import { Route as AuthenticatedSettingsEmailRouteImport } from './routes/_authenticated/settings/email'
 import { Route as AuthenticatedSettingsChangePasswordRouteImport } from './routes/_authenticated/settings/change-password'
 import { Route as AuthenticatedSettingsBankRouteImport } from './routes/_authenticated/settings/bank'
@@ -277,6 +279,11 @@ const AuthenticatedDepositIndexRoute =
     path: '/deposit/',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
+const LayoutSTokenRoute = LayoutSTokenRouteImport.update({
+  id: '/s/$token',
+  path: '/s/$token',
+  getParentRoute: () => LayoutRoute,
+} as any)
 const AuthenticatedTicketsTicketIdRoute =
   AuthenticatedTicketsTicketIdRouteImport.update({
     id: '/tickets/$ticketId',
@@ -299,6 +306,12 @@ const AuthenticatedSettingsProfileRoute =
   AuthenticatedSettingsProfileRouteImport.update({
     id: '/settings/profile',
     path: '/settings/profile',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedSettingsNotificationsRoute =
+  AuthenticatedSettingsNotificationsRouteImport.update({
+    id: '/settings/notifications',
+    path: '/settings/notifications',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
 const AuthenticatedSettingsEmailRoute =
@@ -409,10 +422,12 @@ export interface FileRoutesByFullPath {
   '/settings/bank': typeof AuthenticatedSettingsBankRoute
   '/settings/change-password': typeof AuthenticatedSettingsChangePasswordRoute
   '/settings/email': typeof AuthenticatedSettingsEmailRoute
+  '/settings/notifications': typeof AuthenticatedSettingsNotificationsRoute
   '/settings/profile': typeof AuthenticatedSettingsProfileRoute
   '/settings/referral': typeof AuthenticatedSettingsReferralRoute
   '/settings/verify-email': typeof AuthenticatedSettingsVerifyEmailRoute
   '/tickets/$ticketId': typeof AuthenticatedTicketsTicketIdRoute
+  '/s/$token': typeof LayoutSTokenRoute
   '/deposit/': typeof AuthenticatedDepositIndexRoute
   '/payouts/': typeof AuthenticatedPayoutsIndexRoute
   '/referrals/': typeof AuthenticatedReferralsIndexRoute
@@ -465,10 +480,12 @@ export interface FileRoutesByTo {
   '/settings/bank': typeof AuthenticatedSettingsBankRoute
   '/settings/change-password': typeof AuthenticatedSettingsChangePasswordRoute
   '/settings/email': typeof AuthenticatedSettingsEmailRoute
+  '/settings/notifications': typeof AuthenticatedSettingsNotificationsRoute
   '/settings/profile': typeof AuthenticatedSettingsProfileRoute
   '/settings/referral': typeof AuthenticatedSettingsReferralRoute
   '/settings/verify-email': typeof AuthenticatedSettingsVerifyEmailRoute
   '/tickets/$ticketId': typeof AuthenticatedTicketsTicketIdRoute
+  '/s/$token': typeof LayoutSTokenRoute
   '/deposit': typeof AuthenticatedDepositIndexRoute
   '/payouts': typeof AuthenticatedPayoutsIndexRoute
   '/referrals': typeof AuthenticatedReferralsIndexRoute
@@ -524,10 +541,12 @@ export interface FileRoutesById {
   '/_authenticated/settings/bank': typeof AuthenticatedSettingsBankRoute
   '/_authenticated/settings/change-password': typeof AuthenticatedSettingsChangePasswordRoute
   '/_authenticated/settings/email': typeof AuthenticatedSettingsEmailRoute
+  '/_authenticated/settings/notifications': typeof AuthenticatedSettingsNotificationsRoute
   '/_authenticated/settings/profile': typeof AuthenticatedSettingsProfileRoute
   '/_authenticated/settings/referral': typeof AuthenticatedSettingsReferralRoute
   '/_authenticated/settings/verify-email': typeof AuthenticatedSettingsVerifyEmailRoute
   '/_authenticated/tickets/$ticketId': typeof AuthenticatedTicketsTicketIdRoute
+  '/_layout/s/$token': typeof LayoutSTokenRoute
   '/_authenticated/deposit/': typeof AuthenticatedDepositIndexRoute
   '/_authenticated/payouts/': typeof AuthenticatedPayoutsIndexRoute
   '/_authenticated/referrals/': typeof AuthenticatedReferralsIndexRoute
@@ -582,10 +601,12 @@ export interface FileRouteTypes {
     | '/settings/bank'
     | '/settings/change-password'
     | '/settings/email'
+    | '/settings/notifications'
     | '/settings/profile'
     | '/settings/referral'
     | '/settings/verify-email'
     | '/tickets/$ticketId'
+    | '/s/$token'
     | '/deposit/'
     | '/payouts/'
     | '/referrals/'
@@ -638,10 +659,12 @@ export interface FileRouteTypes {
     | '/settings/bank'
     | '/settings/change-password'
     | '/settings/email'
+    | '/settings/notifications'
     | '/settings/profile'
     | '/settings/referral'
     | '/settings/verify-email'
     | '/tickets/$ticketId'
+    | '/s/$token'
     | '/deposit'
     | '/payouts'
     | '/referrals'
@@ -696,10 +719,12 @@ export interface FileRouteTypes {
     | '/_authenticated/settings/bank'
     | '/_authenticated/settings/change-password'
     | '/_authenticated/settings/email'
+    | '/_authenticated/settings/notifications'
     | '/_authenticated/settings/profile'
     | '/_authenticated/settings/referral'
     | '/_authenticated/settings/verify-email'
     | '/_authenticated/tickets/$ticketId'
+    | '/_layout/s/$token'
     | '/_authenticated/deposit/'
     | '/_authenticated/payouts/'
     | '/_authenticated/referrals/'
@@ -1010,6 +1035,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDepositIndexRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_layout/s/$token': {
+      id: '/_layout/s/$token'
+      path: '/s/$token'
+      fullPath: '/s/$token'
+      preLoaderRoute: typeof LayoutSTokenRouteImport
+      parentRoute: typeof LayoutRoute
+    }
     '/_authenticated/tickets/$ticketId': {
       id: '/_authenticated/tickets/$ticketId'
       path: '/tickets/$ticketId'
@@ -1036,6 +1068,13 @@ declare module '@tanstack/react-router' {
       path: '/settings/profile'
       fullPath: '/settings/profile'
       preLoaderRoute: typeof AuthenticatedSettingsProfileRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/settings/notifications': {
+      id: '/_authenticated/settings/notifications'
+      path: '/settings/notifications'
+      fullPath: '/settings/notifications'
+      preLoaderRoute: typeof AuthenticatedSettingsNotificationsRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/settings/email': {
@@ -1132,6 +1171,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedSettingsBankRoute: typeof AuthenticatedSettingsBankRoute
   AuthenticatedSettingsChangePasswordRoute: typeof AuthenticatedSettingsChangePasswordRoute
   AuthenticatedSettingsEmailRoute: typeof AuthenticatedSettingsEmailRoute
+  AuthenticatedSettingsNotificationsRoute: typeof AuthenticatedSettingsNotificationsRoute
   AuthenticatedSettingsProfileRoute: typeof AuthenticatedSettingsProfileRoute
   AuthenticatedSettingsReferralRoute: typeof AuthenticatedSettingsReferralRoute
   AuthenticatedSettingsVerifyEmailRoute: typeof AuthenticatedSettingsVerifyEmailRoute
@@ -1159,6 +1199,8 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedSettingsChangePasswordRoute:
     AuthenticatedSettingsChangePasswordRoute,
   AuthenticatedSettingsEmailRoute: AuthenticatedSettingsEmailRoute,
+  AuthenticatedSettingsNotificationsRoute:
+    AuthenticatedSettingsNotificationsRoute,
   AuthenticatedSettingsProfileRoute: AuthenticatedSettingsProfileRoute,
   AuthenticatedSettingsReferralRoute: AuthenticatedSettingsReferralRoute,
   AuthenticatedSettingsVerifyEmailRoute: AuthenticatedSettingsVerifyEmailRoute,
@@ -1196,6 +1238,7 @@ interface LayoutRouteChildren {
   LayoutTermsAndConditionRoute: typeof LayoutTermsAndConditionRoute
   LayoutWithdrawalPolicyRoute: typeof LayoutWithdrawalPolicyRoute
   LayoutIndexRoute: typeof LayoutIndexRoute
+  LayoutSTokenRoute: typeof LayoutSTokenRoute
   LayoutLearnIndexRoute: typeof LayoutLearnIndexRoute
   LayoutLearnSureBallsBonusesAndJackpotRoute: typeof LayoutLearnSureBallsBonusesAndJackpotRoute
   LayoutLearnSureBallsMarketsAndColoursRoute: typeof LayoutLearnSureBallsMarketsAndColoursRoute
@@ -1224,6 +1267,7 @@ const LayoutRouteChildren: LayoutRouteChildren = {
   LayoutTermsAndConditionRoute: LayoutTermsAndConditionRoute,
   LayoutWithdrawalPolicyRoute: LayoutWithdrawalPolicyRoute,
   LayoutIndexRoute: LayoutIndexRoute,
+  LayoutSTokenRoute: LayoutSTokenRoute,
   LayoutLearnIndexRoute: LayoutLearnIndexRoute,
   LayoutLearnSureBallsBonusesAndJackpotRoute:
     LayoutLearnSureBallsBonusesAndJackpotRoute,

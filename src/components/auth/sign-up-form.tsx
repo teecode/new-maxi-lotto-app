@@ -43,6 +43,7 @@ const SignUpForm = () => {
       password: "",
       confirmPassword: "",
       referralCode: referralCode || "",
+      marketingOptIn: false,
     },
   });
 
@@ -50,10 +51,10 @@ const SignUpForm = () => {
     try {
 
       setLoading(true)
-      const { username, password, email, phoneNumber, referralCode: formReferralCode } = values
+      const { username, password, email, phoneNumber, referralCode: formReferralCode, marketingOptIn } = values
       // The code from a referral link (?ref=) or typed in; an unknown one never stops the sign-up
       const code = formReferralCode?.trim() || undefined
-      const user = await registerUser(username, email, password, phoneNumber, code)
+      const user = await registerUser(username, email, password, phoneNumber, code, marketingOptIn === true)
       // set Token
       setAccessToken(user.token)
       // set user
@@ -294,6 +295,28 @@ const SignUpForm = () => {
                     I confirm that I am at least 18 years old.
                   </div>
                   <FormMessage className="text-red-500 text-xs font-medium" />
+                </div>
+              </FormItem>
+            )}
+          />
+
+          {/* Optional and unticked: promotional messages need a real yes. Wins and payments always reach the customer. */}
+          <FormField
+            control={form.control}
+            name="marketingOptIn"
+            render={({ field }) => (
+              <FormItem className="flex flex-row items-start space-x-3 space-y-0">
+                <FormControl>
+                  <Checkbox
+                    checked={field.value === true}
+                    onCheckedChange={(checked) => field.onChange(checked === true)}
+                    className="size-5 border-white/20 data-[state=checked]:bg-blue-500 data-[state=checked]:border-blue-500 rounded focus:ring-2 focus:ring-blue-400/20"
+                  />
+                </FormControl>
+                <div className="space-y-1 leading-none">
+                  <div className="text-xs font-medium text-slate-400">
+                    Send me bonus alerts and offers by SMS and email (optional). You can stop them any time in Settings.
+                  </div>
                 </div>
               </FormItem>
             )}

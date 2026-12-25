@@ -1,5 +1,6 @@
 import {
 	ArrowDownToLine,
+	Bell,
 	ArrowRightLeft,
 	Circle,
 	CreditCard,
@@ -97,6 +98,11 @@ export const ProfileSettingsTwo = [
 		label: 'Referral Program',
 		route: '/settings/referral',
 		icon: Users,
+	},
+	{
+		label: 'Notifications',
+		route: '/settings/notifications',
+		icon: Bell,
 	},
 ];
 

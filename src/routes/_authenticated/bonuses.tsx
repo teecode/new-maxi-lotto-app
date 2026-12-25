@@ -4,6 +4,8 @@ import { Gift, ShieldCheck, Sparkles, Ticket, Trophy, Wallet } from 'lucide-reac
 import PageHeader from '@/components/layouts/page-header.tsx'
 import BonusOfferCard from '@/components/bonus/bonus-offer-card'
 import VoucherCard from '@/components/bonus/voucher-card'
+import { BirthdayCountdownCard } from '@/components/bonus/birthday-countdown-card'
+import { MessageAskCard } from '@/components/messages/message-ask-card'
 import { useMyBonuses, useMyVouchers, useVoucherHistory } from '@/hooks/useBonusPromotions'
 import { naira, shortDate, ticketsLeft } from '@/lib/bonus-words'
 import { cn } from '@/lib/utils'
@@ -52,6 +54,12 @@ function RouteComponent() {
 
       <div className="relative bg-slate-50/60 py-10 sm:py-14">
         <div className="container mx-auto max-w-6xl space-y-12 px-4">
+          {/* Asked once: SMS bonus alerts; and the birthday countdown while a birthday bonus is on */}
+          <div className="space-y-4 empty:hidden">
+            <MessageAskCard />
+            <BirthdayCountdownCard />
+          </div>
+
           {/* Free tickets to play */}
           <Section
             title="Free tickets to play"

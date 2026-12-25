@@ -32,6 +32,16 @@ function ClaimRow({ bonus }: { bonus: BonusPromotion }) {
 }
 
 /** The bell in the header for signed-in customers: free tickets to claim, then their notifications */
+
+/** Bell codes (5 characters at most: the live Customer_Notification.Code column is nvarchar(5), NEW_VOUCHER aside) */
+const BELL_TARGETS: Record<string, { to: string; label: string }> = {
+	NEW_VOUCHER: { to: '/bonuses', label: 'See my free tickets' },
+	BONUS: { to: '/bonuses', label: 'See my bonuses' },
+	PLAY: { to: '/play', label: 'Play now' },
+	REFER: { to: '/settings/referral', label: 'Get my referral link' },
+	RANK: { to: '/leaderboard', label: 'See the leaderboard' },
+};
+
 export default function NotificationBell() {
 	const [open, setOpen] = useState(false);
 	const { data: notifications = [] } = useNotifications();
@@ -101,14 +111,16 @@ export default function NotificationBell() {
 					) : (
 						<ul className="space-y-1">
 							{notifications.map((n) => {
-								const toVouchers = n.code === 'NEW_VOUCHER';
+								// Where a note leads: free tickets, or (nudges) a bonus, the next draw, referrals or the leaderboard
+								const target = BELL_TARGETS[n.code ?? ''];
+								const toVouchers = !!target;
 								const body = (
 									<>
 										<span className={cn('mt-1.5 h-2 w-2 shrink-0 rounded-full', n.isRead ? 'bg-transparent' : 'bg-[#0185B6]')} aria-hidden />
 										<span className="min-w-0 flex-1">
 											<span className={cn('block text-sm', n.isRead ? 'font-medium text-slate-600' : 'font-bold text-slate-900')}>{n.title || 'Notification'}</span>
 											{n.message && <span className="mt-0.5 block text-xs leading-relaxed text-slate-500">{n.message}</span>}
-											{toVouchers && <span className="mt-1 block text-xs font-semibold text-[#0185B6]">See my free tickets →</span>}
+											{target && <span className="mt-1 block text-xs font-semibold text-[#0185B6]">{target.label} →</span>}
 										</span>
 									</>
 								);
@@ -120,7 +132,7 @@ export default function NotificationBell() {
 								return (
 									<li key={n.id}>
 										{toVouchers ? (
-											<Link to={'/bonuses' as any} className={className} onClick={onClick}>
+											<Link to={target!.to as any} className={className} onClick={onClick}>
 												{body}
 											</Link>
 										) : (
