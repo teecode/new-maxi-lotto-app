@@ -1,4 +1,5 @@
-import React, { useState, useRef } from "react";
+import React, { useState, useRef, useEffect } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,9 +13,10 @@ import {
 } from "@/components/ui/select";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { cn } from "@/lib/utils";
-import { NIGERIA_STATES, getLgasByStateCode } from "@/constants/nigeria-lgas";
+import { NIGERIA_STATES } from "@/constants/nigeria-lgas";
 import {
   uploadFile,
+  fetchAgencyLocations,
   submitAgencyApplication,
   type AgencyApplicationRequest,
 } from "@/services/AgencyApplicationService";
@@ -88,7 +90,8 @@ interface FormData {
   proposedAgencyName: string;
   shopBusinessAddress: string;
   stateCode: string;
-  lga: string;
+  branchId: string;
+  areaId: string;
   preferredSalesTerritory: string;
   yearsOfExperience: string;
   // Step 4
@@ -121,7 +124,8 @@ const initialForm: FormData = {
   proposedAgencyName: "",
   shopBusinessAddress: "",
   stateCode: "",
-  lga: "",
+  branchId: "",
+  areaId: "",
   preferredSalesTerritory: "",
   yearsOfExperience: "",
   bankId: 0,
@@ -203,7 +207,7 @@ function FileUploadField({
 // ────────────────────────────────────────────────────────────────────────────────
 // Main Page
 // ────────────────────────────────────────────────────────────────────────────────
-function BecomeAnAgent() {
+export function BecomeAnAgent() {
   const [step, setStep] = useState(1);
   const [form, setForm] = useState<FormData>(initialForm);
   const [errors, setErrors] = useState<Partial<Record<keyof FormData, string>>>({});
@@ -216,7 +220,19 @@ function BecomeAnAgent() {
   const { data: banks, isFetching: isBanksFetching } = useFetchBanks();
   const [validatingAccount, setValidatingAccount] = useState(false);
 
-  const lgas = getLgasByStateCode(form.stateCode);
+  const { data: branches, isFetching: locationsLoading, isError: locationsError, refetch: retryLocations } = useQuery({
+    queryKey: ['agency-locations', form.stateCode],
+    queryFn: () => fetchAgencyLocations(form.stateCode),
+    enabled: !!form.stateCode,
+  });
+  const selectedBranch = branches?.find((branch) => String(branch.id) === form.branchId);
+  const selectedArea = selectedBranch?.areas.find((area) => String(area.id) === form.areaId);
+
+  useEffect(() => {
+    if (branches?.length === 1) {
+      setForm((prev) => prev.branchId ? prev : { ...prev, branchId: String(branches[0].id) });
+    }
+  }, [branches]);
 
   const set = (key: keyof FormData, value: unknown) => {
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -288,7 +304,9 @@ function BecomeAnAgent() {
       if (!form.proposedAgencyName.trim()) errs.proposedAgencyName = "Agency name is required";
       if (!form.shopBusinessAddress.trim()) errs.shopBusinessAddress = "Business address is required";
       if (!form.stateCode) errs.stateCode = "State is required";
-      if (!form.lga) errs.lga = "LGA is required";
+      if (locationsError) errs.branchId = "Reload the available branches";
+      else if (!selectedBranch) errs.branchId = "Select an available branch";
+      if (!selectedArea) errs.areaId = "Select an available LGA";
       if (!form.preferredSalesTerritory.trim()) errs.preferredSalesTerritory = "Sales territory is required";
       if (!form.yearsOfExperience) errs.yearsOfExperience = "Years of experience is required";
     }
@@ -311,6 +329,8 @@ function BecomeAnAgent() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (!validateStep(3)) { setStep(3); return; }
+    if (!selectedArea) return;
     if (!validateStep(4)) return;
     setSubmitting(true);
     setSubmitError("");
@@ -332,8 +352,10 @@ function BecomeAnAgent() {
         utilityBillUrl: form.utilityBillUrl,
         proposedAgencyName: form.proposedAgencyName,
         shopBusinessAddress: form.shopBusinessAddress,
-        lga: form.lga,
+        lga: selectedArea.name,
         state: form.stateCode,
+        branchId: Number(form.branchId),
+        areaId: Number(form.areaId),
         preferredSalesTerritory: form.preferredSalesTerritory,
         agentType: form.agentType,
         yearsOfExperience: parseInt(form.yearsOfExperience) || 0,
@@ -652,15 +674,14 @@ function BecomeAnAgent() {
                     <Select
                       value={form.stateCode}
                       onValueChange={(v) => {
-                        set("stateCode", v);
-                        set("lga", "");
-                        set(
-                          "preferredSalesTerritory",
-                          NIGERIA_STATES.find((s) => s.code === v)?.name ?? ""
-                        );
+                        setForm((prev) => ({
+                          ...prev, stateCode: v, branchId: "", areaId: "",
+                          preferredSalesTerritory: NIGERIA_STATES.find((s) => s.code === v)?.name ?? "",
+                        }));
+                        setErrors((prev) => ({ ...prev, stateCode: undefined, branchId: undefined, areaId: undefined }));
                       }}
                     >
-                      <SelectTrigger>
+                      <SelectTrigger aria-label="State">
                         <SelectValue placeholder="Select state" />
                       </SelectTrigger>
                       <SelectContent>
@@ -674,28 +695,62 @@ function BecomeAnAgent() {
                     </Select>
                   </Field>
 
-                  {/* LGA – loaded from state */}
-                  <Field label="LGA" required error={errors.lga}>
+                  <Field label="Branch" required error={errors.branchId}>
                     <Select
-                      value={form.lga}
-                      onValueChange={(v) => set("lga", v)}
-                      disabled={!form.stateCode}
+                      value={form.branchId}
+                      onValueChange={(v) => {
+                        setForm((prev) => ({ ...prev, branchId: v, areaId: "" }));
+                        setErrors((prev) => ({ ...prev, branchId: undefined, areaId: undefined }));
+                      }}
+                      disabled={!form.stateCode || locationsLoading || !branches?.length}
                     >
-                      <SelectTrigger>
+                      <SelectTrigger aria-label="Branch">
+                        <SelectValue placeholder={locationsLoading ? "Loading branches..." : "Select branch"} />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {branches?.map((branch) => (
+                          <SelectItem key={branch.id} value={String(branch.id)}>{branch.name}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    {locationsError && (
+                      <p role="alert" className="text-sm text-destructive">
+                        Could not load branches and LGAs.{" "}
+                        <button type="button" className="underline" onClick={() => void retryLocations()}>Try again</button>
+                      </p>
+                    )}
+                    {form.stateCode && !locationsLoading && !locationsError && branches?.length === 0 && (
+                      <p className="text-sm text-muted-foreground">No branches are available for this state.</p>
+                    )}
+                  </Field>
+
+                  <Field label="LGA" required error={errors.areaId}>
+                    <Select
+                      value={form.areaId}
+                      onValueChange={(v) => {
+                        setForm((prev) => ({ ...prev, areaId: v }));
+                        setErrors((prev) => ({ ...prev, areaId: undefined }));
+                      }}
+                      disabled={!selectedBranch || locationsLoading || !selectedBranch.areas.length}
+                    >
+                      <SelectTrigger aria-label="LGA">
                         <SelectValue
                           placeholder={
-                            form.stateCode ? "Select LGA" : "Select a state first"
+                            selectedBranch ? "Select LGA" : "Select a branch first"
                           }
                         />
                       </SelectTrigger>
                       <SelectContent>
-                        {lgas.map((lga) => (
-                          <SelectItem key={lga} value={lga}>
-                            {lga}
+                        {selectedBranch?.areas.map((area) => (
+                          <SelectItem key={area.id} value={String(area.id)}>
+                            {area.name}
                           </SelectItem>
                         ))}
                       </SelectContent>
                     </Select>
+                    {selectedBranch && !selectedBranch.areas.length && (
+                      <p className="text-sm text-muted-foreground">No LGAs are available for this branch.</p>
+                    )}
                   </Field>
 
                   <Field
