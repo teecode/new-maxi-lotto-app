@@ -112,7 +112,7 @@ export default function RecentWinnersSection({ winners, isLoading }: RecentWinne
                       <Sparkles className="w-3.5 h-3.5 text-amber-300" />
                       {maskPublicName(spotlight.username || spotlight.name)}
                     </span>
-                    {spotlight.winPercentage > 0 && (
+                    {spotlight.winPercentage != null && spotlight.winPercentage > 0 && (
                       <span className="rounded-xl bg-emerald-400/20 border border-emerald-300/35 px-2.5 py-1 text-xs font-black text-emerald-200 tabular-nums">
                         +{spotlight.winPercentage.toLocaleString()}% Return
                       </span>

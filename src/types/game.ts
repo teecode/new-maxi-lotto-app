@@ -148,7 +148,7 @@ export interface WinnerTicket {
 	};
 	stakeAmount: number;
 	wonAmount: number;
-	winPercentage: number;
+	winPercentage: number | null;
 	ticketId: number;
 	rank?: string;
 }
