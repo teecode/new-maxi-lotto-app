@@ -2,8 +2,9 @@ import BankCard from '@/components/bank-card'
 import { EmptyCreditCard } from '@/components/empty-credit-card'
 import { Button } from '@/components/ui/button'
 import { Spinner } from '@/components/ui/spinner'
-import { useGetCreditCards } from '@/hooks/useCreditCards'
+import { useDeleteCard, useGetCreditCards, useSetDefaultCard } from '@/hooks/useCreditCards'
 import { useUserProfile } from '@/hooks/useUserProfile'
+import { toast } from 'sonner'
 import { Link } from '@tanstack/react-router'
 import { createFileRoute } from '@tanstack/react-router'
 import { Plus } from 'lucide-react'
@@ -79,6 +80,26 @@ export const Route = createFileRoute('/_authenticated/wallet')({
 function RouteComponent() {
   const { data: user, isFetching: isUserFetching } = useUserProfile()
   const { data: creditCards, isLoading: isCardsLoading } = useGetCreditCards()
+  const setDefaultMutation = useSetDefaultCard()
+  const deleteCardMutation = useDeleteCard()
+
+  const handleSetDefault = async (cardId: number) => {
+    try {
+      await setDefaultMutation.mutateAsync(cardId)
+      toast.success('Default card updated.')
+    } catch (error: any) {
+      toast.error(error?.message || 'Could not update default card.')
+    }
+  }
+
+  const handleDeleteCard = async (cardId: number) => {
+    try {
+      await deleteCardMutation.mutateAsync(cardId)
+      toast.success('Saved card removed.')
+    } catch (error: any) {
+      toast.error(error?.message || 'Could not remove card.')
+    }
+  }
 
   return (
     <>
@@ -144,8 +165,10 @@ function RouteComponent() {
                   <h3 className="text-sm font-black uppercase tracking-[0.2em] text-slate-400">Saved Cards</h3>
                   <p className="text-xs font-medium text-slate-500">Manage your linked debit cards</p>
                 </div>
-                <Button variant="outline" className="rounded-xl border-slate-200 font-bold text-xs gap-2 hover:bg-slate-900 hover:text-white transition-all duration-300">
-                  <Plus className="h-4 w-4" /> ADD NEW
+                <Button asChild variant="outline" className="rounded-xl border-slate-200 font-bold text-xs gap-2 hover:bg-slate-900 hover:text-white transition-all duration-300">
+                  <Link to="/deposit">
+                    <Plus className="h-4 w-4" /> ADD NEW
+                  </Link>
                 </Button>
               </div>
 
@@ -162,7 +185,13 @@ function RouteComponent() {
                     </div>
                   ) : (
                     <div className="px-4">
-                      <BankCard debitCards={creditCards} options={OPTIONS} />
+                      <BankCard
+                        debitCards={creditCards}
+                        options={OPTIONS}
+                        isBusy={setDefaultMutation.isPending || deleteCardMutation.isPending}
+                        onSetDefault={handleSetDefault}
+                        onDelete={handleDeleteCard}
+                      />
                     </div>
                   )}
                 </div>

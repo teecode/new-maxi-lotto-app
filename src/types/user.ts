@@ -71,18 +71,33 @@ export type Bank = {
 };
 export interface DebitCard {
 	id: number;
-	name?: string;
+	paymentGateway: string;
+	cardType?: string;
 	bankName?: string;
+	maskedCardNumber?: string;
+	last4Digits?: string;
+	bin?: string;
+	expiryMonth?: number;
+	expiryYear?: number;
+	cardHolderName?: string;
+	isDefault?: boolean;
+	createdAt?: string;
+	lastUsedAt?: string | null;
+	// Compatibility fields
 	accountNumber?: string;
 	accountName?: string;
-	type: string;
-	title: string;
-	status: number;
-	detail: string;
-	instance: string;
-	additionalProp1?: string;
-	additionalProp2?: string;
-	additionalProp3?: string;
+	type?: string;
+}
+
+export interface ChargeCardResponse {
+	success: boolean;
+	status: string;
+	message: string;
+	reference: string;
+	amount: number;
+	balanceAfter?: number | null;
+	requiresAction?: boolean;
+	authorizationUrl?: string | null;
 }
 
 export interface FavouriteBalls {

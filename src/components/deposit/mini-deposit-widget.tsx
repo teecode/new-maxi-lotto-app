@@ -1,18 +1,20 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { useQueryClient } from "@tanstack/react-query";
 import PaystackPop from "@paystack/inline-js";
-import { ArrowRight, Building2, CreditCard, Lock, ShieldCheck, Wallet } from "lucide-react";
+import { ArrowRight, Building2, CreditCard, Lock, ShieldCheck, Star, Wallet } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
+import { useChargeSavedCard, useGetCreditCards } from "@/hooks/useCreditCards";
 import { cn, formatCurrency } from "@/lib/utils";
 import { depositFunds } from "@/services/PaymentService";
 import useAuthStore from "@/store/authStore";
 import type { MinimalUser, User } from "@/types/user";
 
-type QuickMethod = "paystack" | "transfer";
+type QuickMethod = "paystack" | "saved-card" | "transfer";
 
 const QUICK_AMOUNTS = [500, 1000, 2000, 5000];
 
@@ -34,10 +36,25 @@ export function MiniDepositWidget({
   const { isAuthenticated, minimalUser, syncUser } = useAuthStore();
 
   const activeUser = propUser ?? minimalUser;
+  const { data: savedCards = [] } = useGetCreditCards();
+  const chargeSavedCardMutation = useChargeSavedCard();
+
+  const paystackCards = savedCards.filter(
+    (c) => (c.paymentGateway || "").toLowerCase() === "paystack"
+  );
 
   const [method, setMethod] = useState<QuickMethod>("paystack");
   const [amount, setAmount] = useState<number>(1000);
+  const [saveCard, setSaveCard] = useState<boolean>(true);
+  const [selectedCardId, setSelectedCardId] = useState<number | null>(null);
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (paystackCards.length > 0 && selectedCardId === null) {
+      const def = paystackCards.find((c) => c.isDefault) ?? paystackCards[0];
+      setSelectedCardId(def.id);
+    }
+  }, [paystackCards.length]);
 
   if (!isAuthenticated && !propUser) {
     return (
@@ -84,34 +101,93 @@ export function MiniDepositWidget({
       return;
     }
 
+    if (method === "saved-card") {
+      if (!selectedCardId) {
+        toast.error("Please select a saved card.");
+        return;
+      }
+      try {
+        setLoading(true);
+        const chargeRes = await chargeSavedCardMutation.mutateAsync({
+          cardId: selectedCardId,
+          amount,
+          description: "Quick wallet deposit via saved Paystack card",
+        });
+        if (chargeRes.requiresAction && chargeRes.authorizationUrl) {
+          window.location.href = chargeRes.authorizationUrl;
+          return;
+        }
+        if (chargeRes.success) {
+          await syncUser();
+          onSuccess?.();
+          await navigate({
+            to: "/deposit/verify/$depositId",
+            params: { depositId: chargeRes.reference },
+            search: { provider: "saved-card" },
+          });
+        } else {
+          toast.error(chargeRes.message || "Saved card charge failed.");
+        }
+      } catch (error: any) {
+        toast.error(error?.message || "Could not charge saved card.");
+      } finally {
+        setLoading(false);
+      }
+      return;
+    }
+
     try {
       setLoading(true);
-      const response = await depositFunds(activeUser.customerId, amount, "Paystack");
+      const response = await depositFunds(
+        activeUser.customerId,
+        amount,
+        "Paystack",
+        undefined,
+        saveCard
+      );
       if (!response?.transactionRefrence) {
         throw new Error("Could not initialize payment.");
       }
 
       const paystack = new PaystackPop();
-      paystack.newTransaction({
-        key:
-          import.meta.env.VITE_PAYSTACK_PUBLIC_KEY ||
-          "pk_test_ca2dd4df87ee7d55fafcf8670fdc1479db22ac3d",
-        email: activeUser.email,
-        amount: response.amount * 100,
-        ref: response.transactionRefrence,
-        callback: (paystackRes) => {
+      const callbacks = {
+        onSuccess: (paystackRes: { reference?: string }) => {
+          const ref = paystackRes?.reference || response.transactionRefrence;
           queryClient.invalidateQueries({ queryKey: ["userProfile"] });
+          queryClient.invalidateQueries({ queryKey: ["creditCards"] });
           syncUser();
           onSuccess?.();
           navigate({
             to: "/deposit/verify/$depositId",
-            params: { depositId: paystackRes.reference },
+            params: { depositId: ref },
+            search: { saveCard },
           });
         },
-        onClose: () => {
+        onCancel: () => {
           toast.warning("Payment window closed before completion.");
         },
-      });
+        onError: (err: { message?: string }) => {
+          toast.error(err?.message || "Paystack checkout failed.");
+        },
+      };
+
+      if (response.accessCode) {
+        paystack.resumeTransaction(response.accessCode, callbacks);
+      } else {
+        paystack.newTransaction({
+          key:
+            import.meta.env.VITE_PAYSTACK_PUBLIC_KEY ||
+            "pk_test_ca2dd4df87ee7d55fafcf8670fdc1479db22ac3d",
+          email: activeUser.email,
+          amount: response.amount * 100,
+          reference: response.transactionRefrence,
+          metadata: {
+            save_card: saveCard,
+            customer_id: activeUser.customerId,
+          },
+          ...callbacks,
+        });
+      }
     } catch (error: any) {
       toast.error(error?.message || "Could not start deposit.");
     } finally {
@@ -155,7 +231,22 @@ export function MiniDepositWidget({
       </div>
 
       {/* Method Toggle */}
-      <div className="grid grid-cols-2 gap-1.5 rounded-xl bg-slate-100 p-1">
+      <div className={cn("grid gap-1.5 rounded-xl bg-slate-100 p-1", paystackCards.length > 0 ? "grid-cols-3" : "grid-cols-2")}>
+        {paystackCards.length > 0 && (
+          <button
+            type="button"
+            onClick={() => setMethod("saved-card")}
+            className={cn(
+              "flex items-center justify-center gap-1 rounded-lg py-2 px-2 text-xs font-bold transition-all cursor-pointer",
+              method === "saved-card"
+                ? "bg-white text-emerald-700 shadow-sm"
+                : "text-slate-600 hover:text-slate-900",
+            )}
+          >
+            <Star className="w-3.5 h-3.5" />
+            Saved
+          </button>
+        )}
         <button
           type="button"
           onClick={() => setMethod("paystack")}
@@ -183,6 +274,27 @@ export function MiniDepositWidget({
           Bank Transfer
         </button>
       </div>
+
+      {method === "saved-card" && paystackCards.length > 0 && (
+        <div className="space-y-1.5">
+          {paystackCards.map((card) => (
+            <button
+              key={card.id}
+              type="button"
+              onClick={() => setSelectedCardId(card.id)}
+              className={cn(
+                "w-full flex items-center justify-between rounded-xl border px-3 py-2 text-left text-xs transition cursor-pointer",
+                selectedCardId === card.id
+                  ? "border-emerald-600 bg-emerald-50/50 text-emerald-900 font-bold"
+                  : "border-slate-200 bg-white text-slate-700"
+              )}
+            >
+              <span>{card.bankName || "Card"} · **** {card.last4Digits}</span>
+              <span className="text-[10px] uppercase">{card.cardType || "CARD"}</span>
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* Quick Amounts */}
       <div className="grid grid-cols-4 gap-1.5">
@@ -223,13 +335,23 @@ export function MiniDepositWidget({
         />
       </div>
 
+      {method === "paystack" && (
+        <label className="flex items-center gap-2 text-[11px] text-slate-600 cursor-pointer select-none">
+          <Checkbox
+            checked={saveCard}
+            onCheckedChange={(checked) => setSaveCard(checked === true)}
+          />
+          <span>Save card for future deposits</span>
+        </label>
+      )}
+
       {/* Submit */}
       <Button
         type="submit"
-        disabled={loading || !Number.isFinite(amount) || amount < 100}
+        disabled={loading || chargeSavedCardMutation.isPending || !Number.isFinite(amount) || amount < 100}
         className="w-full h-10 rounded-full bg-[#FF005C] hover:bg-[#e00050] text-white font-bold text-xs sm:text-sm shadow-md shadow-rose-500/20 cursor-pointer"
       >
-        {loading ? (
+        {loading || chargeSavedCardMutation.isPending ? (
           <>
             <Spinner className="mr-2" /> Starting payment...
           </>
@@ -242,17 +364,16 @@ export function MiniDepositWidget({
       </Button>
 
       <p className="flex items-center justify-center gap-1.5 text-[11px] text-slate-400">
-        {method === "paystack" ? (
+        {method === "transfer" ? (
           <>
-            <Lock className="w-3 h-3 text-emerald-500" /> Secured by Paystack · Instant credit
+            <ShieldCheck className="w-3 h-3 text-emerald-500" /> Instant Sarepay account transfer
           </>
         ) : (
           <>
-            <ShieldCheck className="w-3 h-3 text-emerald-500" /> Instant Sarepay account transfer
+            <Lock className="w-3 h-3 text-emerald-500" /> Secured by Paystack · Instant credit
           </>
         )}
       </p>
     </form>
   );
 }
-

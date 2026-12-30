@@ -13,8 +13,16 @@ import { useEffect } from "react";
 
 // A plain function rather than a zod schema: route options are loaded with the
 // app's first bundle, and zod would come with them.
-const verificationSearchSchema = (search: Record<string, unknown>): { provider?: string } =>
-  typeof search.provider === 'string' ? { provider: search.provider } : {};
+const verificationSearchSchema = (search: Record<string, unknown>): { provider?: string; saveCard?: boolean } => ({
+  provider: typeof search.provider === 'string' ? search.provider : undefined,
+  saveCard: typeof search.saveCard === 'boolean'
+    ? search.saveCard
+    : search.saveCard === 'false'
+      ? false
+      : search.saveCard === 'true'
+        ? true
+        : undefined,
+});
 
 export const Route = createFileRoute(
   '/_authenticated/deposit/verify/$depositId',
@@ -23,9 +31,15 @@ export const Route = createFileRoute(
   loader: async ({ params, search }: any) => {
     const reference = params.depositId;
     const provider = search?.provider;
+    const saveCard = search?.saveCard;
 
     try {
-      if (provider === 'sarepay') {
+      if (provider === 'saved-card') {
+        return {
+          statusCode: true,
+          reference: reference
+        };
+      } else if (provider === 'sarepay') {
         return await verifySarepayDeposit(reference);
       } else if (provider === 'sarepay-transfer') {
         const res = await verifySarePayTransfer(reference);
@@ -35,7 +49,7 @@ export const Route = createFileRoute(
           reference: reference
         };
       } else {
-        const response = await verifyDeposit(reference);
+        const response = await verifyDeposit(reference, saveCard);
         if (!response) {
           throw new Error("Deposit details not found");
         }
@@ -60,6 +74,7 @@ function RouteComponent() {
     const updateUser = async () => {
       if (response?.statusCode) {
         await queryClient.invalidateQueries({ queryKey: ['userProfile'] })
+        await queryClient.invalidateQueries({ queryKey: ['creditCards'] })
         await syncUser() // wait for it to finish
       }
     }

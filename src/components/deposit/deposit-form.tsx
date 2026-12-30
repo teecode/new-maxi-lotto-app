@@ -1,11 +1,12 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useNavigate } from '@tanstack/react-router';
-import { Building2, Check, CreditCard, Lock, Smartphone } from 'lucide-react';
+import { Building2, Check, CreditCard, Lock, Smartphone, Star } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import {
   Form,
   FormControl,
@@ -16,8 +17,11 @@ import {
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
+import { formatCardExpiry, formatMaskedCard } from '@/components/bank-card';
+import { useChargeSavedCard, useGetCreditCards } from '@/hooks/useCreditCards';
 import { cn, formatCurrency } from '@/lib/utils';
 import { depositFunds } from '@/services/PaymentService';
+import useAuthStore from '@/store/authStore';
 import type { DepositResponse } from '@/types/api';
 import type { User } from '@/types/user';
 import { ConfirmationModal } from './deposit-confirmation';
@@ -62,8 +66,24 @@ export const DepositForm = ({ user, onAmountChange }: DepositFormProps) => {
   const [loading, setLoading] = useState<boolean>(false);
   const [open, setOpen] = useState<boolean>(false);
   const [depositData, setDepositData] = useState<DepositResponse | null>(null);
+  const [saveCard, setSaveCard] = useState<boolean>(true);
+  const [selectedCardId, setSelectedCardId] = useState<number | null>(null);
 
   const navigate = useNavigate();
+  const { syncUser } = useAuthStore();
+  const { data: savedCards = [] } = useGetCreditCards();
+  const chargeSavedCardMutation = useChargeSavedCard();
+
+  const paystackCards = savedCards.filter(
+    (c) => (c.paymentGateway || '').toLowerCase() === 'paystack'
+  );
+
+  useEffect(() => {
+    if (paystackCards.length > 0 && selectedCardId === null) {
+      const def = paystackCards.find((c) => c.isDefault) ?? paystackCards[0];
+      setSelectedCardId(def.id);
+    }
+  }, [paystackCards.length]);
 
   const form = useForm<z.infer<typeof FormSchema>>({
     resolver: zodResolver(FormSchema),
@@ -75,6 +95,7 @@ export const DepositForm = ({ user, onAmountChange }: DepositFormProps) => {
   });
 
   const watchedAmount = form.watch('amount');
+  const watchedOption = form.watch('selectedOption');
 
   const handleAmountUpdate = (val: number) => {
     const safeVal = Number.isNaN(val) ? 0 : Math.max(0, val);
@@ -96,7 +117,32 @@ export const DepositForm = ({ user, onAmountChange }: DepositFormProps) => {
       setLoading(true);
       const { amount, selectedOption, channel } = values;
 
-      if (selectedOption === 'transfer') {
+      if (selectedOption === 'saved-card') {
+        if (!selectedCardId) {
+          toast.error('Please select a saved card.');
+          return;
+        }
+        const chargeRes = await chargeSavedCardMutation.mutateAsync({
+          cardId: selectedCardId,
+          amount,
+          description: 'Wallet deposit via saved Paystack card',
+        });
+        if (chargeRes.requiresAction && chargeRes.authorizationUrl) {
+          window.location.href = chargeRes.authorizationUrl;
+          return;
+        }
+        if (chargeRes.success) {
+          await syncUser();
+          handleFormReset();
+          await navigate({
+            to: '/deposit/verify/$depositId',
+            params: { depositId: chargeRes.reference },
+            search: { provider: 'saved-card' },
+          });
+        } else {
+          toast.error(chargeRes.message || 'Saved card charge failed.');
+        }
+      } else if (selectedOption === 'transfer') {
         await navigate({
           to: '/deposit/sarepay-transfer',
           search: {
@@ -105,7 +151,7 @@ export const DepositForm = ({ user, onAmountChange }: DepositFormProps) => {
         });
       } else {
         const customerId = user.customerId;
-        const response = await depositFunds(customerId, amount, channel);
+        const response = await depositFunds(customerId, amount, channel, undefined, saveCard);
         if (response) {
           setOpen(true);
           setDepositData(response);
@@ -134,7 +180,48 @@ export const DepositForm = ({ user, onAmountChange }: DepositFormProps) => {
                 1. Choose Payment Method
               </FormLabel>
               <FormControl>
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className={cn('grid grid-cols-1 gap-3', paystackCards.length > 0 ? 'sm:grid-cols-4' : 'sm:grid-cols-3')}>
+                  {paystackCards.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => field.onChange('saved-card')}
+                      className={cn(
+                        'relative flex flex-col items-center justify-center p-4 rounded-2xl border-2 cursor-pointer transition-all duration-200 group text-center',
+                        field.value === 'saved-card'
+                          ? 'bg-emerald-50/70 border-emerald-600 shadow-md shadow-emerald-500/10'
+                          : 'bg-white border-slate-200 hover:border-emerald-200 hover:bg-slate-50/60',
+                      )}
+                    >
+                      <div
+                        className={cn(
+                          'w-11 h-11 rounded-xl mb-2.5 flex items-center justify-center transition-colors',
+                          field.value === 'saved-card'
+                            ? 'bg-emerald-600 text-white'
+                            : 'bg-slate-100 text-slate-500 group-hover:bg-emerald-100 group-hover:text-emerald-700',
+                        )}
+                      >
+                        <Star className="w-5 h-5" />
+                      </div>
+                      <span
+                        className={cn(
+                          'text-xs sm:text-sm font-bold leading-tight',
+                          field.value === 'saved-card' ? 'text-emerald-700' : 'text-slate-800',
+                        )}
+                      >
+                        Saved Card
+                      </span>
+                      <span className="mt-0.5 text-[11px] text-slate-500">
+                        1-tap Paystack ({paystackCards.length})
+                      </span>
+
+                      {field.value === 'saved-card' && (
+                        <div className="absolute top-2.5 right-2.5 flex h-5 w-5 items-center justify-center rounded-full bg-emerald-600 text-white">
+                          <Check className="w-3 h-3 stroke-[3]" />
+                        </div>
+                      )}
+                    </button>
+                  )}
+
                   {paymentMethods.map((method) => {
                     const isActive = field.value === method.id;
                     const Icon = method.icon;
@@ -186,6 +273,64 @@ export const DepositForm = ({ user, onAmountChange }: DepositFormProps) => {
             </FormItem>
           )}
         />
+
+        {/* Saved Card Picker */}
+        {watchedOption === 'saved-card' && paystackCards.length > 0 && (
+          <div className="space-y-2.5 rounded-2xl border border-emerald-200 bg-emerald-50/40 p-4">
+            <p className="text-xs font-extrabold uppercase tracking-wider text-emerald-800">
+              Select Saved Card
+            </p>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              {paystackCards.map((card) => {
+                const selected = selectedCardId === card.id;
+                return (
+                  <button
+                    key={card.id}
+                    type="button"
+                    onClick={() => setSelectedCardId(card.id)}
+                    className={cn(
+                      'flex items-center justify-between rounded-xl border p-3 text-left transition cursor-pointer',
+                      selected
+                        ? 'border-emerald-600 bg-white shadow-sm'
+                        : 'border-slate-200 bg-white/70 hover:bg-white'
+                    )}
+                  >
+                    <div className="min-w-0">
+                      <p className="text-xs font-bold text-[#0A4B7F] truncate">
+                        {card.bankName || 'Paystack'} {card.cardType ? `· ${card.cardType}` : ''}
+                      </p>
+                      <p className="text-xs font-mono text-slate-700 mt-0.5">
+                        {formatMaskedCard(card)}
+                      </p>
+                      <p className="text-[11px] text-slate-500 mt-0.5">
+                        Exp {formatCardExpiry(card)}{card.isDefault ? ' · Default' : ''}
+                      </p>
+                    </div>
+                    {selected && (
+                      <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-white">
+                        <Check className="w-3 h-3 stroke-[3]" />
+                      </div>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {/* Save Card Preference for Paystack */}
+        {(watchedOption === 'cards-paystack' || watchedOption === 'ussd') && (
+          <label className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50/70 px-4 py-3 cursor-pointer">
+            <Checkbox
+              checked={saveCard}
+              onCheckedChange={(checked) => setSaveCard(checked === true)}
+            />
+            <div className="text-xs">
+              <p className="font-bold text-slate-800">Save card for future deposits</p>
+              <p className="text-slate-500">Securely tokenized by Paystack so you can pay in one tap next time.</p>
+            </div>
+          </label>
+        )}
 
         {/* Amount Input + Quick Chips */}
         <FormField
@@ -250,18 +395,19 @@ export const DepositForm = ({ user, onAmountChange }: DepositFormProps) => {
         {/* Submit */}
         <Button
           type="submit"
-          disabled={loading}
+          disabled={loading || chargeSavedCardMutation.isPending}
           size="lg"
           className="w-full h-12 rounded-full bg-[#FF005C] text-white hover:bg-[#e60052] font-extrabold text-sm sm:text-base shadow-lg shadow-rose-500/20 cursor-pointer"
         >
-          {loading ? (
+          {loading || chargeSavedCardMutation.isPending ? (
             <>
-              <Spinner className="mr-2" /> Starting deposit...
+              <Spinner className="mr-2" /> {watchedOption === 'saved-card' ? 'Charging saved card...' : 'Starting deposit...'}
             </>
           ) : (
             <>
               <Lock className="w-4 h-4 mr-2" />
-              Deposit {Number.isFinite(watchedAmount) && watchedAmount >= 100 ? formatCurrency(watchedAmount) : 'Now'}
+              {watchedOption === 'saved-card' ? 'Pay with Saved Card · ' : 'Deposit '}
+              {Number.isFinite(watchedAmount) && watchedAmount >= 100 ? formatCurrency(watchedAmount) : 'Now'}
             </>
           )}
         </Button>
@@ -273,6 +419,7 @@ export const DepositForm = ({ user, onAmountChange }: DepositFormProps) => {
             handleFormReset={handleFormReset}
             setOpen={setOpen}
             user={user}
+            saveCard={saveCard}
             data={depositData}
           />
         )}
