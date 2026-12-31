@@ -55,31 +55,33 @@ export const Route = createFileRoute(
         }
         return response;
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error('Verification error:', error);
-      throw new Error("Verification failed");
+      throw new Error(error?.message || "Verification failed");
     }
   },
   component: RouteComponent,
 })
 
 function RouteComponent() {
-  const response = Route.useLoaderData()
+  const response = Route.useLoaderData() as any
 
   const { syncUser } = useAuthStore((state) => state)
   const queryClient = useQueryClient()
 
+  const isSuccess = Boolean(response?.statusCode ?? response?.StatusCode)
+
   // Run side effects ONLY once when response changes
   useEffect(() => {
     const updateUser = async () => {
-      if (response?.statusCode) {
+      if (isSuccess) {
         await queryClient.invalidateQueries({ queryKey: ['userProfile'] })
         await queryClient.invalidateQueries({ queryKey: ['creditCards'] })
         await syncUser() // wait for it to finish
       }
     }
     void updateUser()
-  }, [response?.statusCode])
+  }, [isSuccess])
 
   return (
     <div className="min-h-[80vh] flex flex-col items-center justify-center py-12 px-4 bg-slate-50/50">

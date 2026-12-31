@@ -51,9 +51,12 @@ export const verifyDeposit = async (
 		return response.data;
 	} catch (error: any) {
 		if (error.response && error.response.data) {
+			const msg =
+				typeof error.response.data === 'string'
+					? error.response.data
+					: error.response.data.error || error.response.data.message;
 			throw new Error(
-				error.response.data.error ||
-					'Deposit verification failed. Please try again.'
+				msg || 'Deposit verification failed. Please try again.'
 			);
 		}
 		throw new Error('Network error, please check your connection.');
