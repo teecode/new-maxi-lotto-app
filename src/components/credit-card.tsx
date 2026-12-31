@@ -1,4 +1,4 @@
-import { CheckCircle2, Star, Trash2 } from "lucide-react";
+import { CheckCircle2, Star, Trash2, Zap } from "lucide-react";
 
 interface BankCardProps {
   holderName?: string;
@@ -9,6 +9,7 @@ interface BankCardProps {
   isDefault?: boolean;
   onSetDefault?: () => void;
   onDelete?: () => void;
+  onTopUp?: () => void;
   isBusy?: boolean;
   className?: string;
 }
@@ -22,6 +23,7 @@ const CreditCard = ({
   isDefault = false,
   onSetDefault,
   onDelete,
+  onTopUp,
   isBusy = false,
   className = ""
 }: BankCardProps) => {
@@ -70,20 +72,32 @@ const CreditCard = ({
         </div>
       </div>
 
-      {(onSetDefault || onDelete) && (
-        <div className="mt-4 pt-3 border-t border-white/15 flex items-center justify-between gap-2 relative z-10">
-          {!isDefault && onSetDefault ? (
-            <button
-              type="button"
-              disabled={isBusy}
-              onClick={onSetDefault}
-              className="inline-flex items-center gap-1 rounded-lg bg-white/15 hover:bg-white/25 px-2.5 py-1 text-[11px] font-bold text-white transition cursor-pointer disabled:opacity-50"
-            >
-              <Star className="h-3 w-3" /> Set Default
-            </button>
-          ) : (
-            <span className="text-[11px] font-semibold text-white/75">Primary deposit card</span>
-          )}
+      {(onSetDefault || onDelete || onTopUp) && (
+        <div className="mt-4 pt-3 border-t border-white/15 flex flex-wrap items-center justify-between gap-2 relative z-10">
+          <div className="flex items-center gap-1.5">
+            {onTopUp && (
+              <button
+                type="button"
+                disabled={isBusy}
+                onClick={onTopUp}
+                className="inline-flex items-center gap-1 rounded-lg bg-[#FFF100] hover:bg-yellow-300 px-2.5 py-1 text-[11px] font-extrabold text-[#0A4B7F] transition cursor-pointer disabled:opacity-50"
+              >
+                <Zap className="h-3 w-3" /> Top Up
+              </button>
+            )}
+            {!isDefault && onSetDefault ? (
+              <button
+                type="button"
+                disabled={isBusy}
+                onClick={onSetDefault}
+                className="inline-flex items-center gap-1 rounded-lg bg-white/15 hover:bg-white/25 px-2.5 py-1 text-[11px] font-bold text-white transition cursor-pointer disabled:opacity-50"
+              >
+                <Star className="h-3 w-3" /> Set Default
+              </button>
+            ) : (
+              !onTopUp && <span className="text-[11px] font-semibold text-white/75">Primary deposit card</span>
+            )}
+          </div>
           {onDelete && (
             <button
               type="button"

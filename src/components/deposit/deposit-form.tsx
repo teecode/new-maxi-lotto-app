@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -60,14 +60,16 @@ const FormSchema = z.object({
 interface DepositFormProps {
   user: User;
   onAmountChange?: (amount: number) => void;
+  initialCardId?: number;
 }
 
-export const DepositForm = ({ user, onAmountChange }: DepositFormProps) => {
+export const DepositForm = ({ user, onAmountChange, initialCardId }: DepositFormProps) => {
   const [loading, setLoading] = useState<boolean>(false);
   const [open, setOpen] = useState<boolean>(false);
   const [depositData, setDepositData] = useState<DepositResponse | null>(null);
   const [saveCard, setSaveCard] = useState<boolean>(true);
-  const [selectedCardId, setSelectedCardId] = useState<number | null>(null);
+  const [selectedCardId, setSelectedCardId] = useState<number | null>(initialCardId ?? null);
+  const hasChosenMethodRef = useRef<boolean>(false);
 
   const navigate = useNavigate();
   const { syncUser } = useAuthStore();
@@ -78,21 +80,29 @@ export const DepositForm = ({ user, onAmountChange }: DepositFormProps) => {
     (c) => (c.paymentGateway || '').toLowerCase() === 'paystack'
   );
 
-  useEffect(() => {
-    if (paystackCards.length > 0 && selectedCardId === null) {
-      const def = paystackCards.find((c) => c.isDefault) ?? paystackCards[0];
-      setSelectedCardId(def.id);
-    }
-  }, [paystackCards.length]);
-
   const form = useForm<z.infer<typeof FormSchema>>({
     resolver: zodResolver(FormSchema),
     defaultValues: {
-      selectedOption: 'cards-paystack',
+      selectedOption: initialCardId ? 'saved-card' : 'cards-paystack',
       channel: 'Paystack',
       amount: 1000,
     },
   });
+
+  useEffect(() => {
+    if (paystackCards.length > 0) {
+      if (selectedCardId === null || !paystackCards.some((c) => c.id === selectedCardId)) {
+        const preferred =
+          (initialCardId ? paystackCards.find((c) => c.id === initialCardId) : undefined) ??
+          paystackCards.find((c) => c.isDefault) ??
+          paystackCards[0];
+        setSelectedCardId(preferred.id);
+      }
+      if (!hasChosenMethodRef.current && form.getValues('selectedOption') === 'cards-paystack') {
+        form.setValue('selectedOption', 'saved-card', { shouldValidate: true });
+      }
+    }
+  }, [paystackCards.length, initialCardId]);
 
   const watchedAmount = form.watch('amount');
   const watchedOption = form.watch('selectedOption');
@@ -184,7 +194,10 @@ export const DepositForm = ({ user, onAmountChange }: DepositFormProps) => {
                   {paystackCards.length > 0 && (
                     <button
                       type="button"
-                      onClick={() => field.onChange('saved-card')}
+                      onClick={() => {
+                        hasChosenMethodRef.current = true;
+                        field.onChange('saved-card');
+                      }}
                       className={cn(
                         'relative flex flex-col items-center justify-center p-4 rounded-2xl border-2 cursor-pointer transition-all duration-200 group text-center',
                         field.value === 'saved-card'
@@ -229,7 +242,10 @@ export const DepositForm = ({ user, onAmountChange }: DepositFormProps) => {
                       <button
                         type="button"
                         key={method.id}
-                        onClick={() => field.onChange(method.id)}
+                        onClick={() => {
+                          hasChosenMethodRef.current = true;
+                          field.onChange(method.id);
+                        }}
                         className={cn(
                           'relative flex flex-col items-center justify-center p-4 rounded-2xl border-2 cursor-pointer transition-all duration-200 group text-center',
                           isActive
@@ -320,16 +336,33 @@ export const DepositForm = ({ user, onAmountChange }: DepositFormProps) => {
 
         {/* Save Card Preference for Paystack */}
         {(watchedOption === 'cards-paystack' || watchedOption === 'ussd') && (
-          <label className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50/70 px-4 py-3 cursor-pointer">
-            <Checkbox
-              checked={saveCard}
-              onCheckedChange={(checked) => setSaveCard(checked === true)}
-            />
-            <div className="text-xs">
-              <p className="font-bold text-slate-800">Save card for future deposits</p>
-              <p className="text-slate-500">Securely tokenized by Paystack so you can pay in one tap next time.</p>
-            </div>
-          </label>
+          <div className="space-y-3">
+            {paystackCards.length > 0 && watchedOption === 'cards-paystack' && (
+              <button
+                type="button"
+                onClick={() => {
+                  hasChosenMethodRef.current = true;
+                  form.setValue('selectedOption', 'saved-card', { shouldValidate: true });
+                }}
+                className="w-full flex items-center justify-between rounded-2xl border border-emerald-200 bg-emerald-50/60 px-4 py-3 text-left text-xs hover:bg-emerald-50 transition cursor-pointer"
+              >
+                <span className="font-bold text-emerald-800">
+                  You have {paystackCards.length} saved card{paystackCards.length > 1 ? 's' : ''} ready for 1-tap top-up
+                </span>
+                <span className="font-extrabold text-emerald-700 underline">Use Saved Card →</span>
+              </button>
+            )}
+            <label className="flex items-center gap-3 rounded-2xl border border-slate-200 bg-slate-50/70 px-4 py-3 cursor-pointer">
+              <Checkbox
+                checked={saveCard}
+                onCheckedChange={(checked) => setSaveCard(checked === true)}
+              />
+              <div className="text-xs">
+                <p className="font-bold text-slate-800">Save card for future deposits</p>
+                <p className="text-slate-500">Securely tokenized by Paystack so you can pay in one tap next time.</p>
+              </div>
+            </label>
+          </div>
         )}
 
         {/* Amount Input + Quick Chips */}

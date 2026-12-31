@@ -1,13 +1,25 @@
-import BankCard from '@/components/bank-card'
+import { useState } from 'react'
+import BankCard, { formatCardExpiry, formatMaskedCard } from '@/components/bank-card'
 import { EmptyCreditCard } from '@/components/empty-credit-card'
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
 import { Spinner } from '@/components/ui/spinner'
-import { useDeleteCard, useGetCreditCards, useSetDefaultCard } from '@/hooks/useCreditCards'
+import { useChargeSavedCard, useDeleteCard, useGetCreditCards, useSetDefaultCard } from '@/hooks/useCreditCards'
 import { useUserProfile } from '@/hooks/useUserProfile'
+import useAuthStore from '@/store/authStore'
 import { toast } from 'sonner'
-import { Link } from '@tanstack/react-router'
+import { Link, useNavigate } from '@tanstack/react-router'
 import { createFileRoute } from '@tanstack/react-router'
-import { Plus } from 'lucide-react'
+import { Lock, Plus } from 'lucide-react'
 import { formatCurrency } from '@/lib/utils'
 import type { EmblaOptionsType } from 'embla-carousel'
 import PageHeader from "@/components/layouts/page-header.tsx";
@@ -78,10 +90,18 @@ export const Route = createFileRoute('/_authenticated/wallet')({
 })
 
 function RouteComponent() {
+  const navigate = useNavigate()
+  const { syncUser } = useAuthStore()
   const { data: user, isFetching: isUserFetching } = useUserProfile()
   const { data: creditCards, isLoading: isCardsLoading } = useGetCreditCards()
   const setDefaultMutation = useSetDefaultCard()
   const deleteCardMutation = useDeleteCard()
+  const chargeSavedCardMutation = useChargeSavedCard()
+
+  const [topUpCardId, setTopUpCardId] = useState<number | null>(null)
+  const [topUpAmount, setTopUpAmount] = useState<number>(1000)
+
+  const selectedTopUpCard = (creditCards ?? []).find((c) => c.id === topUpCardId) ?? null
 
   const handleSetDefault = async (cardId: number) => {
     try {
@@ -95,9 +115,44 @@ function RouteComponent() {
   const handleDeleteCard = async (cardId: number) => {
     try {
       await deleteCardMutation.mutateAsync(cardId)
+      if (topUpCardId === cardId) {
+        setTopUpCardId(null)
+      }
       toast.success('Saved card removed.')
     } catch (error: any) {
       toast.error(error?.message || 'Could not remove card.')
+    }
+  }
+
+  const handleTopUpSubmit = async () => {
+    if (!selectedTopUpCard) return
+    if (!Number.isFinite(topUpAmount) || topUpAmount < 100) {
+      toast.error('Minimum deposit is ₦100.')
+      return
+    }
+    try {
+      const chargeRes = await chargeSavedCardMutation.mutateAsync({
+        cardId: selectedTopUpCard.id,
+        amount: topUpAmount,
+        description: 'Wallet top-up via saved card',
+      })
+      if (chargeRes.requiresAction && chargeRes.authorizationUrl) {
+        window.location.href = chargeRes.authorizationUrl
+        return
+      }
+      if (chargeRes.success) {
+        await syncUser()
+        setTopUpCardId(null)
+        await navigate({
+          to: '/deposit/verify/$depositId',
+          params: { depositId: chargeRes.reference },
+          search: { provider: 'saved-card' },
+        })
+      } else {
+        toast.error(chargeRes.message || 'Saved card charge failed.')
+      }
+    } catch (error: any) {
+      toast.error(error?.message || 'Could not charge saved card.')
     }
   }
 
@@ -188,9 +243,17 @@ function RouteComponent() {
                       <BankCard
                         debitCards={creditCards}
                         options={OPTIONS}
-                        isBusy={setDefaultMutation.isPending || deleteCardMutation.isPending}
+                        isBusy={
+                          setDefaultMutation.isPending ||
+                          deleteCardMutation.isPending ||
+                          chargeSavedCardMutation.isPending
+                        }
                         onSetDefault={handleSetDefault}
                         onDelete={handleDeleteCard}
+                        onTopUp={(cardId) => {
+                          setTopUpAmount(1000)
+                          setTopUpCardId(cardId)
+                        }}
                       />
                     </div>
                   )}
@@ -201,6 +264,103 @@ function RouteComponent() {
           </div>
         </div>
       </section>
+
+      <AlertDialog
+        open={selectedTopUpCard !== null}
+        onOpenChange={(open) => {
+          if (!open && !chargeSavedCardMutation.isPending) {
+            setTopUpCardId(null)
+          }
+        }}
+      >
+        <AlertDialogContent className="sm:mx-auto max-w-[95%] sm:max-w-md mx-auto bg-white p-6 rounded-3xl">
+          <AlertDialogHeader className="text-left">
+            <AlertDialogTitle className="font-extrabold text-lg text-[#0A4B7F]">
+              Top Up with Saved Card
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              Charge your saved card directly to fund your wallet in one step.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+
+          {selectedTopUpCard && (
+            <div className="space-y-4 py-2">
+              <div className="rounded-2xl border border-emerald-200 bg-emerald-50/50 p-3.5 text-xs">
+                <p className="font-bold text-[#0A4B7F]">
+                  {selectedTopUpCard.bankName || selectedTopUpCard.paymentGateway || 'Paystack'}
+                  {selectedTopUpCard.cardType ? ` · ${selectedTopUpCard.cardType}` : ''}
+                </p>
+                <p className="font-mono text-slate-700 mt-0.5">
+                  {formatMaskedCard(selectedTopUpCard)}
+                </p>
+                <p className="text-slate-500 mt-0.5">
+                  Exp {formatCardExpiry(selectedTopUpCard)}
+                </p>
+              </div>
+
+              <div className="space-y-2">
+                <div className="grid grid-cols-5 gap-1.5">
+                  {[500, 1000, 2000, 5000, 10000].map((val) => (
+                    <button
+                      key={val}
+                      type="button"
+                      onClick={() => setTopUpAmount(val)}
+                      className={`rounded-xl py-1.5 text-[11px] font-bold border transition cursor-pointer tabular-nums ${
+                        topUpAmount === val
+                          ? 'bg-[#0A4B7F] text-white border-[#0A4B7F]'
+                          : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+                      }`}
+                    >
+                      ₦{val.toLocaleString()}
+                    </button>
+                  ))}
+                </div>
+                <div className="relative">
+                  <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-sm font-extrabold text-slate-400">
+                    ₦
+                  </span>
+                  <Input
+                    type="number"
+                    min={100}
+                    inputMode="numeric"
+                    value={Number.isFinite(topUpAmount) && topUpAmount > 0 ? topUpAmount : ''}
+                    onChange={(e) => {
+                      const val = e.target.valueAsNumber
+                      setTopUpAmount(Number.isNaN(val) ? 0 : Math.max(0, val))
+                    }}
+                    className="pl-8 h-11 rounded-xl border-2 border-slate-200 font-extrabold text-[#0A4B7F] tabular-nums"
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+
+          <AlertDialogFooter className="flex flex-row gap-2 pt-2">
+            <AlertDialogCancel
+              disabled={chargeSavedCardMutation.isPending}
+              className="w-full"
+            >
+              Cancel
+            </AlertDialogCancel>
+            <Button
+              type="button"
+              disabled={chargeSavedCardMutation.isPending || !Number.isFinite(topUpAmount) || topUpAmount < 100}
+              onClick={handleTopUpSubmit}
+              className="w-full bg-[#FF005C] hover:bg-[#e60052] text-white font-bold flex items-center justify-center gap-1.5"
+            >
+              {chargeSavedCardMutation.isPending ? (
+                <>
+                  <Spinner /> Charging...
+                </>
+              ) : (
+                <>
+                  <Lock className="w-3.5 h-3.5" /> Top Up {Number.isFinite(topUpAmount) && topUpAmount >= 100 ? formatCurrency(topUpAmount) : ''}
+                </>
+              )}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </>
   )
 }

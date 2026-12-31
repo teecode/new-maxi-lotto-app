@@ -275,6 +275,17 @@ export function MiniDepositWidget({
         </button>
       </div>
 
+      {method === "paystack" && paystackCards.length > 0 && (
+        <button
+          type="button"
+          onClick={() => setMethod("saved-card")}
+          className="w-full flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50/60 px-3 py-2 text-left text-[11px] font-bold text-emerald-800 hover:bg-emerald-50 transition cursor-pointer"
+        >
+          <span>1-tap top-up with card (**** {paystackCards[0].last4Digits})</span>
+          <span className="underline">Use card →</span>
+        </button>
+      )}
+
       {method === "saved-card" && paystackCards.length > 0 && (
         <div className="space-y-1.5">
           {paystackCards.map((card) => (

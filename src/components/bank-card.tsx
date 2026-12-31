@@ -9,6 +9,7 @@ type PropType = {
   options?: EmblaOptionsType
   onSetDefault?: (cardId: number) => void
   onDelete?: (cardId: number) => void
+  onTopUp?: (cardId: number) => void
   isBusy?: boolean
 }
 
@@ -29,7 +30,7 @@ export function formatMaskedCard(card: DebitCard): string {
 }
 
 const BankCard = (props: PropType) => {
-  const { debitCards, options, onSetDefault, onDelete, isBusy } = props
+  const { debitCards, options, onSetDefault, onDelete, onTopUp, isBusy } = props
   const [emblaRef, emblaApi] = useEmblaCarousel(options)
 
   const { selectedIndex, scrollSnaps, onDotButtonClick } =
@@ -51,6 +52,7 @@ const BankCard = (props: PropType) => {
                 isBusy={isBusy}
                 onSetDefault={onSetDefault ? () => onSetDefault(debitCard.id) : undefined}
                 onDelete={onDelete ? () => onDelete(debitCard.id) : undefined}
+                onTopUp={onTopUp ? () => onTopUp(debitCard.id) : undefined}
               />
             </div>
           ))}

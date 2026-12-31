@@ -8,11 +8,20 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { PROMO } from '@/content/promotions'
 import { formatCurrency } from '@/lib/utils'
 
+const depositSearchSchema = (search: Record<string, unknown>): { cardId?: number } => {
+  const raw = Number(search.cardId);
+  return {
+    cardId: Number.isInteger(raw) && raw > 0 ? raw : undefined,
+  };
+};
+
 export const Route = createFileRoute('/_authenticated/deposit/')({
+  validateSearch: depositSearchSchema,
   component: RouteComponent,
 })
 
 function RouteComponent() {
+  const { cardId } = Route.useSearch()
   const { data: user, isLoading } = useUserProfile()
   const [previewAmount, setPreviewAmount] = useState<number>(1000)
 
@@ -41,7 +50,7 @@ function RouteComponent() {
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
               {/* Left: Deposit Form */}
               <div className="lg:col-span-7">
-                <DepositForm user={user} onAmountChange={setPreviewAmount} />
+                <DepositForm user={user} onAmountChange={setPreviewAmount} initialCardId={cardId} />
               </div>
 
               {/* Right: Summary & Bonus Info */}
