@@ -174,10 +174,12 @@ export function MiniDepositWidget({
       if (response.accessCode) {
         paystack.resumeTransaction(response.accessCode, callbacks);
       } else {
+        const paystackKey = import.meta.env.VITE_PAYSTACK_PUBLIC_KEY;
+        if (!paystackKey) {
+          throw new Error("Payment configuration is missing.");
+        }
         paystack.newTransaction({
-          key:
-            import.meta.env.VITE_PAYSTACK_PUBLIC_KEY ||
-            "pk_test_ca2dd4df87ee7d55fafcf8670fdc1479db22ac3d",
+          key: paystackKey,
           email: activeUser.email,
           amount: response.amount * 100,
           reference: response.transactionRefrence,

@@ -3,6 +3,23 @@
 <head>
     <meta charset="UTF-8"/>
     <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <!-- Strip sensitive tokens from URL query before analytics initializes -->
+    <script>
+        (function () {
+            try {
+                var u = new URL(window.location.href);
+                if (u.searchParams.has('remoteToken')) {
+                    var tok = u.searchParams.get('remoteToken');
+                    u.searchParams.delete('remoteToken');
+                    if (tok && !window.location.hash.includes('remoteToken=')) {
+                        var h = u.hash ? u.hash.slice(1) + '&' : '';
+                        u.hash = h + 'remoteToken=' + encodeURIComponent(tok);
+                    }
+                    window.history.replaceState({}, '', u.pathname + (u.search ? u.search : '') + (u.hash ? u.hash : ''));
+                }
+            } catch (e) {}
+        })();
+    </script>
     <!-- Google tag (gtag.js) -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-CMXXMGDX82"></script>
     <script>

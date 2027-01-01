@@ -43,9 +43,6 @@ jobs:
       env:
         # Common Secrets
         VITE_SAREPAY_PUBLIC_KEY: ${{ secrets.VITE_SAREPAY_PUBLIC_KEY }}
-        VITE_SAREPAY_TOKEN: ${{ secrets.VITE_SAREPAY_TOKEN }}
-        VITE_SAREPAY_ENCRYPTION_KEY: ${{ secrets.VITE_SAREPAY_ENCRYPTION_KEY }}
-        VITE_SAREPAY_IV: ${{ secrets.VITE_SAREPAY_IV }}
         
         # Environment Specific Variables & Secrets
         VITE_API_URL: ${{ env.DEPLOY_ENV == 'prod' && vars.PROD_API_URL || vars.STAGING_API_URL }}

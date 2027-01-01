@@ -18,18 +18,21 @@ type RouterContext = {
 
 const RootComponent = () => {
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const remoteToken = params.get('remoteToken');
-    
+    const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+    const searchParams = new URLSearchParams(window.location.search);
+    const remoteToken = hashParams.get('remoteToken') || searchParams.get('remoteToken');
+
     if (remoteToken) {
       useAuthStore.getState().setAccessToken(remoteToken);
-      
-      // Clean up the URL
-      params.delete('remoteToken');
-      const newUrl = window.location.pathname + (params.toString() ? '?' + params.toString() : '');
+
+      hashParams.delete('remoteToken');
+      searchParams.delete('remoteToken');
+      const query = searchParams.toString();
+      const hash = hashParams.toString();
+      const newUrl = window.location.pathname + (query ? '?' + query : '') + (hash ? '#' + hash : '');
       window.history.replaceState({}, '', newUrl);
-      
-      // We might want to reload to fetch the new user details correctly
+
+      // Reload to fetch the new user details cleanly without leaving token in URL
       window.location.reload();
     }
   }, []);

@@ -67,9 +67,15 @@ export function SarePayCheckoutModal({
         throw new Error('Sarepay SDK not loaded. Please try again.');
       }
 
+      const publicKey = import.meta.env.VITE_SAREPAY_PUBLIC_KEY;
+      if (!publicKey) {
+        throw new Error('Payment gateway configuration is missing.');
+      }
+
+      const backendToken = (response as { token?: string } | null | undefined)?.token;
       window.Sarepay.initialize({
-        key: import.meta.env.VITE_SAREPAY_PUBLIC_KEY,
-        token: import.meta.env.VITE_SAREPAY_TOKEN,
+        key: publicKey,
+        ...(backendToken ? { token: backendToken } : {}),
         amount: amount * 100, // Typically amounts are in kobo when using integrations, confirm with Sarepay docs if needed, but the user snippet showed an integer. If it expects NGN, just use `amount`. Based on the snippet amount was 7106, likely raw integer or kobo. Let's send raw amount.
         currency: "NGN",
         feeBearer: "customer",

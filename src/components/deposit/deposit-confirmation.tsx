@@ -73,8 +73,12 @@ export function ConfirmationModal({open, setOpen, data, user, saveCard = true, h
       if (data.accessCode) {
         paystack.resumeTransaction(data.accessCode, callbacks);
       } else {
+        const paystackKey = import.meta.env.VITE_PAYSTACK_PUBLIC_KEY;
+        if (!paystackKey) {
+          throw new Error("Payment configuration is missing.");
+        }
         paystack.newTransaction({
-          key: import.meta.env.VITE_PAYSTACK_PUBLIC_KEY || "pk_test_ca2dd4df87ee7d55fafcf8670fdc1479db22ac3d",
+          key: paystackKey,
           email: user.email,
           amount: data.amount * 100, // Paystack expects amount in kobo
           reference: data.transactionRefrence,
