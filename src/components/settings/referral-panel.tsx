@@ -5,6 +5,7 @@ import { CheckIcon, CopyIcon, Gift, Loader2, Share2, Users, LinkIcon } from 'luc
 import { Button } from '@/components/ui/button'
 import type { User } from '@/types/user'
 import { requestReferral } from '@/services/UserService'
+import ReferralInviteCard from '@/components/referral-invite-card'
 
 interface ReferralPanelProps {
   user: User
@@ -134,6 +135,8 @@ export function ReferralPanel({ user, refetchUser }: ReferralPanelProps) {
               Share
             </Button>
           </div>
+
+          <ReferralInviteCard />
 
           {/* How it works */}
           <div className="border-t border-gray-100 pt-4 mt-2">

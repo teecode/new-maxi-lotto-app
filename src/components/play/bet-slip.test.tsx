@@ -190,6 +190,19 @@ describe("BetSlip Double Chance", () => {
     expect(screen.queryByText(/splits your stake in two/)).toBeNull();
   });
 
+  it("keeps the stake per line for the next bet but goes back to a Normal bet", () => {
+    const addBet = renderSlip(numbers(2));
+
+    enterStakePerLine(100);
+    fireEvent.click(screen.getByRole("button", { name: "Double Chance" }));
+    addToMyGames();
+
+    expect(addBet).toHaveBeenCalledTimes(1);
+    expect((screen.getByPlaceholderText("Enter amount") as HTMLInputElement).value).toBe("100");
+    expect(screen.getByRole("button", { name: "Normal Bet" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("button", { name: "Double Chance" }).getAttribute("aria-pressed")).toBe("false");
+  });
+
   it("is not offered on a game that does not allow machine bets", () => {
     game.allowMachineNumberBet = false;
     try {

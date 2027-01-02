@@ -11,9 +11,10 @@ export const SITE_URL = 'https://maxilotto.ng'
 export const PRODUCTION_HOST = 'maxilotto.ng'
 export const SITE_NAME = 'MaxiLotto'
 export const DEFAULT_OG_IMAGE = `${SITE_URL}/og-image.jpg`
+export const DEFAULT_OG_IMAGE_ALT = 'MaxiLotto — play 5/90 lotto and Sure Balls 6/48 online in Nigeria'
 export const ROBOTS_INDEX = 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1'
 export const DEFAULT_DESCRIPTION =
-  'Play 5/90 lotto online in Nigeria with MaxiLotto. Daily draws, live results, Direct, Perm, Banker and Machine bets, and winnings paid straight to your wallet. 18+.'
+  'Play 5/90 lotto and Sure Balls 6/48 online in Nigeria with MaxiLotto. Daily 5/90 draws, live 10-minute 6/48 draws, Direct, Perm, Banker and Side Bets, and winnings paid straight to your wallet. 18+.'
 
 export interface PageSeo {
   path: string
@@ -23,6 +24,7 @@ export interface PageSeo {
   name: string
   noindex?: boolean
   ogImage?: string
+  ogImageAlt?: string
 }
 
 export const absoluteUrl = (path: string) => (path === '/' ? `${SITE_URL}/` : `${SITE_URL}${path}`)
@@ -31,7 +33,7 @@ const pages: PageSeo[] = [
   {
     path: '/',
     name: 'Home',
-    title: 'MaxiLotto — Play 5/90 Lotto Online in Nigeria',
+    title: 'MaxiLotto — Play 5/90 Lotto & Sure Balls 6/48 Online in Nigeria',
     description: DEFAULT_DESCRIPTION,
   },
   {
@@ -51,9 +53,9 @@ const pages: PageSeo[] = [
   {
     path: '/results',
     name: 'Lotto Results',
-    title: 'MaxiLotto Results Today — Winning & Machine Numbers',
+    title: 'MaxiLotto Results Today — 5/90 & Sure Balls 6/48 Results',
     description:
-      "Today's MaxiLotto 5/90 lotto results: the winning numbers and machine numbers for every draw, plus past results by game and date.",
+      "Check today's MaxiLotto 5/90 winning and machine numbers plus live & historical Sure Balls 6/48 draw results by game and date.",
   },
   {
     path: '/accumulator',
@@ -61,6 +63,56 @@ const pages: PageSeo[] = [
     title: 'Lotto Accumulator: How Combined Odds Work | MaxiLotto',
     description:
       'Combine multiple predictions for one selected MaxiLotto game into an accumulator ticket. Each leg must win, and the odds of the legs multiply together.',
+  },
+  {
+    path: '/sure-balls',
+    name: 'Sure Balls',
+    title: 'Sure Balls 6/48 — Live Draw, Betting & Past Results | MaxiLotto',
+    description:
+      'Play Sure Balls 6/48 live every 10 minutes on MaxiLotto. Pick 6–10 balls, 8 Colours or Side Bets for up to 10,000x payouts & Progressive Jackpot, plus browse full verified past draw results. 18+.',
+    ogImageAlt: 'Sure Balls 6/48 live fast-draw game every 10 minutes on MaxiLotto Nigeria',
+  },
+  {
+    path: '/learn',
+    name: 'Learning Hub',
+    title: 'MaxiLotto Learning Hub — Sure Balls 6/48 & 5/90 Lotto Guides',
+    description:
+      'Modular step-by-step guides to playing Sure Balls 6/48, 5/90 lotto odds, 2 Sure, Perm 2, Clovers & Progressive Jackpot, bonuses, withdrawals and safe play.',
+  },
+  {
+    path: '/learn/sure-balls',
+    name: 'Sure Balls 6/48 Guide',
+    title: 'How to Play Sure Balls 6/48 — Overview, Rules & Verification | MaxiLotto',
+    description:
+      'Step-by-step beginner guide to Sure Balls 6/48 on MaxiLotto: how 35 of 48 balls draw every 10 minutes, bet flow, drand fairness proof and instant payouts.',
+  },
+  {
+    path: '/learn/sure-balls/paytable-and-systems',
+    name: 'Sure Balls Paytable & Systems',
+    title: 'Sure Balls 6/48 Paytable & System 7–10 Bets | MaxiLotto',
+    description:
+      'Complete 30-position Sure Balls 6/48 payout multipliers from 10,000x (position 6) to 1x (positions 34–35), plus System 7, 8, 9 and 10 line tables.',
+  },
+  {
+    path: '/learn/sure-balls/markets-and-colours',
+    name: 'Sure Balls Colours & Side Bets',
+    title: 'Sure Balls 6/48 — 8 Colours & Side Betting Markets | MaxiLotto',
+    description:
+      'Learn all 8 fixed 6-ball Colour sets (Red, Green, Blue, Purple, Brown, Yellow, Orange, Grey) and instant Side/Exact markets in Sure Balls 6/48.',
+  },
+  {
+    path: '/learn/sure-balls/bonuses-and-jackpot',
+    name: 'Sure Balls Bonuses & Jackpot',
+    title: 'Sure Balls 6/48 Bonuses — Clovers (3x), Yellow Screen, +5 Ball & Jackpot | MaxiLotto',
+    description:
+      'How Bonus Clovers (2x/3x), Yellow Screen (2x round), +5 Ball 1x saver, Progressive Jackpot codes and Daily Free 6/48 Shot boost your Sure Balls tickets.',
+  },
+  {
+    path: '/sure-balls-tv',
+    name: 'Sure Balls TV',
+    title: 'Sure Balls Live Draw | MaxiLotto',
+    description: 'Full-screen Sure Balls live draw for shop screens.',
+    noindex: true,
   },
   {
     path: '/how-to-play',

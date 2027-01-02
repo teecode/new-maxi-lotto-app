@@ -21,6 +21,8 @@ export const signupSchema = z
 			.string()
 			.min(6, 'Confirm password must be at least 6 characters long'),
 		referralCode: z.string().optional(),
+		// Starts unticked: promotional SMS and email need a real yes (sent as MarketingOptIn)
+		marketingOptIn: z.boolean().optional(),
 	})
 	.refine((data) => data.password === data.confirmPassword, {
 		message: "Passwords don't match",

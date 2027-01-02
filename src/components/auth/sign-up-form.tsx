@@ -43,6 +43,7 @@ const SignUpForm = () => {
       password: "",
       confirmPassword: "",
       referralCode: referralCode || "",
+      marketingOptIn: false,
     },
   });
 
@@ -50,16 +51,28 @@ const SignUpForm = () => {
     try {
 
       setLoading(true)
-      const { username, password, email, phoneNumber, referralCode: formReferralCode } = values
-      // Pass the referral code from the URL (if any) to the registration API
-      const user = await registerUser(username, email, password, phoneNumber, formReferralCode)
+      const { username, password, email, phoneNumber, referralCode: formReferralCode, marketingOptIn } = values
+      // The code from a referral link (?ref=) or typed in; an unknown one never stops the sign-up
+      const code = formReferralCode?.trim() || undefined
+      const user = await registerUser(username, email, password, phoneNumber, code, marketingOptIn === true)
       // set Token
       setAccessToken(user.token)
       // set user
       setUser(user)
 
-      // show toast
+      // A sign-up bonus for the code goes straight to the new player's free tickets
+      const welcome = user.welcomeVouchers ?? []
+      if (welcome.length) {
+        const worth = welcome.reduce((sum, v) => sum + v.amount * (v.freeTicketsNumber || 1), 0)
+        toast.success(`Welcome to MaxiLotto! You got ₦${worth.toLocaleString('en-NG')} in free tickets for joining with your code.`, { duration: 7000 })
+        await navigate({ to: "/bonuses" })
+        return
+      }
+
       toast.success("Registration successful")
+      if (code && user.referralCodeNotFound) {
+        toast.info(`We couldn't find the code "${code}", so it wasn't applied. Your account is ready to use.`, { duration: 7000 })
+      }
 
       // redirect
       await navigate({ to: "/profile" })
@@ -221,7 +234,10 @@ const SignUpForm = () => {
               <FormControl>
                 <div className="relative group">
                   <Input
-                    placeholder="Referral Code (Optional)"
+                    placeholder="Referral or promo code (optional)"
+                    aria-label="Referral or promo code (optional)"
+                    autoCapitalize="none"
+                    autoCorrect="off"
                     className="pl-11 h-12 bg-white/[0.08] border-white/[0.12] text-white placeholder:text-slate-500 rounded-xl focus:bg-white/[0.12] focus:border-blue-400/50 focus:ring-2 focus:ring-blue-400/20 transition-all duration-300"
                     {...field}
                   />
@@ -230,6 +246,7 @@ const SignUpForm = () => {
                   </div>
                 </div>
               </FormControl>
+              <p className="ml-1 text-xs text-slate-400">Got a code from a friend or an ad? Enter it for any welcome bonus.</p>
               <FormMessage className="text-red-500 text-xs font-medium ml-1" />
             </FormItem>
           )}
@@ -278,6 +295,28 @@ const SignUpForm = () => {
                     I confirm that I am at least 18 years old.
                   </div>
                   <FormMessage className="text-red-500 text-xs font-medium" />
+                </div>
+              </FormItem>
+            )}
+          />
+
+          {/* Optional and unticked: promotional messages need a real yes. Wins and payments always reach the customer. */}
+          <FormField
+            control={form.control}
+            name="marketingOptIn"
+            render={({ field }) => (
+              <FormItem className="flex flex-row items-start space-x-3 space-y-0">
+                <FormControl>
+                  <Checkbox
+                    checked={field.value === true}
+                    onCheckedChange={(checked) => field.onChange(checked === true)}
+                    className="size-5 border-white/20 data-[state=checked]:bg-blue-500 data-[state=checked]:border-blue-500 rounded focus:ring-2 focus:ring-blue-400/20"
+                  />
+                </FormControl>
+                <div className="space-y-1 leading-none">
+                  <div className="text-xs font-medium text-slate-400">
+                    Send me bonus alerts and offers by SMS and email (optional). You can stop them any time in Settings.
+                  </div>
                 </div>
               </FormItem>
             )}

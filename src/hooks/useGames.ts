@@ -21,6 +21,7 @@ export const useFetchDailyGames = () => {
 	return useQuery<Game[], Error>({
 		queryKey: ['dailygames'], // include filters in queryKey
 		queryFn: () => fetchDailyGames(),
+		refetchInterval: 30_000,
 	});
 };
 

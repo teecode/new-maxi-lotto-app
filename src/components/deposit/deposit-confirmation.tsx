@@ -20,17 +20,17 @@ import {Spinner} from "@/components/ui/spinner"
 import type {User} from "@/types/user"
 import {useQueryClient} from "@tanstack/react-query"
 import {useNavigate} from "@tanstack/react-router";
-// import {redirect} from "@tanstack/react-router";
 
 interface ConfirmationModalProps {
   open: boolean,
   setOpen: (open: boolean) => void,
   data: DepositResponse,
-  user: User
+  user: User,
+  saveCard?: boolean,
   handleFormReset: () => void
 }
 
-export function ConfirmationModal({open, setOpen, data, user, handleFormReset}: ConfirmationModalProps) {
+export function ConfirmationModal({open, setOpen, data, user, saveCard = true, handleFormReset}: ConfirmationModalProps) {
 
   const [isLoading, setIsLoading] = useState(false)
 
@@ -43,38 +43,55 @@ export function ConfirmationModal({open, setOpen, data, user, handleFormReset}: 
     try {
       setIsLoading(true)
 
-      // Logging and environment check is best done outside of the production transaction
       const paystack = new PaystackPop();
-
-      paystack.newTransaction({
-        key: import.meta.env.VITE_PAYSTACK_PUBLIC_KEY || "pk_test_ca2dd4df87ee7d55fafcf8670fdc1479db22ac3d",
-        email: user.email,
-        amount: data.amount * 100, // Paystack expects amount in kobo
-        ref: data.transactionRefrence,
-        callback: (response) => {
-          // console.log('Payment successful', response);
-          // toast.success(`Payment complete! Ref: ${response.reference}`);
-          setOpen(false); // Close modal on success
-          queryClient.invalidateQueries({queryKey: ['userProfile']})
-          // 🎯 IMPORTANT: Call your backend here to verify payment:
-          handleFormReset()
+      const callbacks = {
+        onSuccess: (response: { reference?: string }) => {
+          const ref = response?.reference || data.transactionRefrence;
+          setOpen(false);
+          queryClient.invalidateQueries({queryKey: ['userProfile']});
+          queryClient.invalidateQueries({queryKey: ['creditCards']});
+          handleFormReset();
           navigate({
             to: "/deposit/verify/$depositId",
             params: {
-              depositId: response.reference
+              depositId: ref
+            },
+            search: {
+              saveCard
             }
-          })
+          });
         },
-        onClose: () => {
+        onCancel: () => {
           toast.warning('Transaction was not completed, window closed.');
-          setOpen(false); // Close modal on close
+          setOpen(false);
         },
-      });
+        onError: (err: { message?: string }) => {
+          toast.error(err?.message || 'Paystack checkout encountered an error.');
+        },
+      };
+
+      if (data.accessCode) {
+        paystack.resumeTransaction(data.accessCode, callbacks);
+      } else {
+        const paystackKey = import.meta.env.VITE_PAYSTACK_PUBLIC_KEY;
+        if (!paystackKey) {
+          throw new Error("Payment configuration is missing.");
+        }
+        paystack.newTransaction({
+          key: paystackKey,
+          email: user.email,
+          amount: data.amount * 100, // Paystack expects amount in kobo
+          reference: data.transactionRefrence,
+          metadata: {
+            save_card: saveCard,
+            customer_id: user.customerId,
+          },
+          ...callbacks,
+        });
+      }
     } catch (error: any) {
-      //console.error("Paystack Initiation Error:", error)
       toast.error(error.message || "Failed to initiate payment gateway.")
     } finally {
-      // Paystack pop handles the loading state itself, but we keep this for initial setup delay
       setIsLoading(false)
     }
   }
@@ -82,21 +99,19 @@ export function ConfirmationModal({open, setOpen, data, user, handleFormReset}: 
   return (
 
     <AlertDialog open={open} onOpenChange={setOpen}>
-      <AlertDialogContent className="sm:mx-auto max-w-[95%] sm:max-w-xl mx-auto bg-background p-4 rounded">
+      <AlertDialogContent className="sm:mx-auto max-w-[95%] sm:max-w-xl mx-auto bg-background p-6 rounded-2xl">
 
-        {/* 🎯 Changed DialogHeader to AlertDialogHeader and AlertDialogTitle */}
         <AlertDialogHeader className="text-left">
-          <AlertDialogTitle className="font-semibold text-lg">Confirm Deposit Details</AlertDialogTitle>
+          <AlertDialogTitle className="font-bold text-lg text-[#0A4B7F]">Confirm Deposit Details</AlertDialogTitle>
           <AlertDialogDescription>
             Please review the details below before proceeding to the payment gateway.
           </AlertDialogDescription>
         </AlertDialogHeader>
 
-        {/* 🎯 Moved content structure inside a standard div */}
         <div className="grid gap-4 py-4 text-sm">
           <div className="flex items-center justify-between gap-2">
             <p className="">Amount to pay:</p>
-            <span className="font-bold text-lg text-primary-900">{formatCurrency(data.amount)}</span>
+            <span className="font-bold text-lg text-primary-900 tabular-nums">{formatCurrency(data.amount)}</span>
           </div>
           <Separator/>
           <div className="flex items-center justify-between gap-2">
@@ -108,18 +123,20 @@ export function ConfirmationModal({open, setOpen, data, user, handleFormReset}: 
             <p className="">Reference:</p>
             <span className="font-medium text-gray-600">{data.transactionRefrence}</span>
           </div>
+          <Separator/>
+          <div className="flex items-center justify-between gap-2">
+            <p className="">Save Card:</p>
+            <span className="font-medium text-gray-700">{saveCard ? "Yes, save for future use" : "No"}</span>
+          </div>
         </div>
 
-        {/* 🎯 Use AlertDialogFooter for actions */}
         <AlertDialogFooter className="pt-4 flex flex-row justify-between w-full">
-          {/* Cancel Button */}
           <AlertDialogCancel asChild>
             <Button variant="outline" onClick={() => setOpen(false)} className="w-full">
               Cancel
             </Button>
           </AlertDialogCancel>
 
-          {/* Action Button (Pay Now) */}
           <AlertDialogAction asChild>
             <Button
               variant={"primary"}

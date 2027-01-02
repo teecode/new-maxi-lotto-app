@@ -1,6 +1,6 @@
 import { createFileRoute } from '@tanstack/react-router'
 import { ChevronRight } from 'lucide-react';
-import PageHeader from "@/components/layouts/page-header.tsx";
+import { LearningShell } from "@/components/content/learning-shell";
 
 export const Route = createFileRoute('/_layout/responsible-gambling')({
   component: RouteComponent,
@@ -90,11 +90,11 @@ function BulletList({ items }: { items: string[] }) {
 
 function RouteComponent() {
   return (
-    <>
-      <PageHeader title="Responsible Gaming" />
-      <section className="py-8 sm:py-12">
-        <div className="container">
-          <div className="grid lg:grid-cols-1 items-start gap-16 p-0 mx-auto max-w-5xl max-lg:max-w-2xl">
+    <LearningShell
+      title="Responsible Gaming"
+      subtitle="Play safely with budgets, self-limits and support resources (18+)"
+    >
+      <div className="bg-white rounded-3xl p-6 sm:p-8 shadow-sm border border-slate-100">
             <div>
               <h2 className="text-slate-900 text-2xl font-bold">Responsible Gaming Policy</h2>
               <p className="text-sm text-slate-600 mt-2 leading-relaxed">Last updated: {new Date().getFullYear()}</p>
@@ -258,9 +258,7 @@ function RouteComponent() {
               </div>
 
             </div>
-          </div>
-        </div>
-      </section>
-    </>
+      </div>
+    </LearningShell>
   );
 }

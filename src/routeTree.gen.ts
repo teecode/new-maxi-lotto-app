@@ -9,6 +9,8 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as SureBallsTvRouteImport } from './routes/sure-balls-tv'
+import { Route as GetAppRouteImport } from './routes/get-app'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AppRouteImport } from './routes/app'
 import { Route as LayoutRouteImport } from './routes/_layout'
@@ -19,6 +21,7 @@ import { Route as AuthLoginRouteImport } from './routes/auth/login'
 import { Route as AuthForgotPasswordRouteImport } from './routes/auth/forgot-password'
 import { Route as LayoutWithdrawalPolicyRouteImport } from './routes/_layout/withdrawal-policy'
 import { Route as LayoutTermsAndConditionRouteImport } from './routes/_layout/terms-and-condition'
+import { Route as LayoutSureBallsRouteImport } from './routes/_layout/sure-balls'
 import { Route as LayoutResultsRouteImport } from './routes/_layout/results'
 import { Route as LayoutResponsibleGamblingRouteImport } from './routes/_layout/responsible-gambling'
 import { Route as LayoutPromotionsRouteImport } from './routes/_layout/promotions'
@@ -40,22 +43,41 @@ import { Route as AuthenticatedWalletRouteImport } from './routes/_authenticated
 import { Route as AuthenticatedTransactionsRouteImport } from './routes/_authenticated/transactions'
 import { Route as AuthenticatedProfileRouteImport } from './routes/_authenticated/profile'
 import { Route as AuthenticatedFavouriteBallsRouteImport } from './routes/_authenticated/favourite-balls'
+import { Route as AuthenticatedBonusesRouteImport } from './routes/_authenticated/bonuses'
+import { Route as AuthenticatedApiIntegrationsRouteImport } from './routes/_authenticated/api-integrations'
+import { Route as LayoutLearnIndexRouteImport } from './routes/_layout/learn/index'
 import { Route as AuthenticatedTicketsIndexRouteImport } from './routes/_authenticated/tickets/index'
 import { Route as AuthenticatedReferralsIndexRouteImport } from './routes/_authenticated/referrals/index'
 import { Route as AuthenticatedPayoutsIndexRouteImport } from './routes/_authenticated/payouts/index'
 import { Route as AuthenticatedDepositIndexRouteImport } from './routes/_authenticated/deposit/index'
+import { Route as LayoutSTokenRouteImport } from './routes/_layout/s.$token'
 import { Route as AuthenticatedTicketsTicketIdRouteImport } from './routes/_authenticated/tickets/$ticketId'
 import { Route as AuthenticatedSettingsVerifyEmailRouteImport } from './routes/_authenticated/settings/verify-email'
 import { Route as AuthenticatedSettingsReferralRouteImport } from './routes/_authenticated/settings/referral'
 import { Route as AuthenticatedSettingsProfileRouteImport } from './routes/_authenticated/settings/profile'
+import { Route as AuthenticatedSettingsNotificationsRouteImport } from './routes/_authenticated/settings/notifications'
 import { Route as AuthenticatedSettingsEmailRouteImport } from './routes/_authenticated/settings/email'
 import { Route as AuthenticatedSettingsChangePasswordRouteImport } from './routes/_authenticated/settings/change-password'
 import { Route as AuthenticatedSettingsBankRouteImport } from './routes/_authenticated/settings/bank'
 import { Route as AuthenticatedReferralsEarningsRouteImport } from './routes/_authenticated/referrals/earnings'
 import { Route as AuthenticatedPayoutsPayoutIdRouteImport } from './routes/_authenticated/payouts/$payoutId'
 import { Route as AuthenticatedDepositSarepayTransferRouteImport } from './routes/_authenticated/deposit/sarepay-transfer'
+import { Route as LayoutLearnSureBallsIndexRouteImport } from './routes/_layout/learn/sure-balls/index'
+import { Route as LayoutLearnSureBallsPaytableAndSystemsRouteImport } from './routes/_layout/learn/sure-balls/paytable-and-systems'
+import { Route as LayoutLearnSureBallsMarketsAndColoursRouteImport } from './routes/_layout/learn/sure-balls/markets-and-colours'
+import { Route as LayoutLearnSureBallsBonusesAndJackpotRouteImport } from './routes/_layout/learn/sure-balls/bonuses-and-jackpot'
 import { Route as AuthenticatedDepositVerifyDepositIdRouteImport } from './routes/_authenticated/deposit/verify/$depositId'
 
+const SureBallsTvRoute = SureBallsTvRouteImport.update({
+  id: '/sure-balls-tv',
+  path: '/sure-balls-tv',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const GetAppRoute = GetAppRouteImport.update({
+  id: '/get-app',
+  path: '/get-app',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
@@ -102,6 +124,11 @@ const LayoutWithdrawalPolicyRoute = LayoutWithdrawalPolicyRouteImport.update({
 const LayoutTermsAndConditionRoute = LayoutTermsAndConditionRouteImport.update({
   id: '/terms-and-condition',
   path: '/terms-and-condition',
+  getParentRoute: () => LayoutRoute,
+} as any)
+const LayoutSureBallsRoute = LayoutSureBallsRouteImport.update({
+  id: '/sure-balls',
+  path: '/sure-balls',
   getParentRoute: () => LayoutRoute,
 } as any)
 const LayoutResultsRoute = LayoutResultsRouteImport.update({
@@ -212,6 +239,22 @@ const AuthenticatedFavouriteBallsRoute =
     path: '/favourite-balls',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
+const AuthenticatedBonusesRoute = AuthenticatedBonusesRouteImport.update({
+  id: '/bonuses',
+  path: '/bonuses',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
+const AuthenticatedApiIntegrationsRoute =
+  AuthenticatedApiIntegrationsRouteImport.update({
+    id: '/api-integrations',
+    path: '/api-integrations',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const LayoutLearnIndexRoute = LayoutLearnIndexRouteImport.update({
+  id: '/learn/',
+  path: '/learn/',
+  getParentRoute: () => LayoutRoute,
+} as any)
 const AuthenticatedTicketsIndexRoute =
   AuthenticatedTicketsIndexRouteImport.update({
     id: '/tickets/',
@@ -236,6 +279,11 @@ const AuthenticatedDepositIndexRoute =
     path: '/deposit/',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
+const LayoutSTokenRoute = LayoutSTokenRouteImport.update({
+  id: '/s/$token',
+  path: '/s/$token',
+  getParentRoute: () => LayoutRoute,
+} as any)
 const AuthenticatedTicketsTicketIdRoute =
   AuthenticatedTicketsTicketIdRouteImport.update({
     id: '/tickets/$ticketId',
@@ -258,6 +306,12 @@ const AuthenticatedSettingsProfileRoute =
   AuthenticatedSettingsProfileRouteImport.update({
     id: '/settings/profile',
     path: '/settings/profile',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
+const AuthenticatedSettingsNotificationsRoute =
+  AuthenticatedSettingsNotificationsRouteImport.update({
+    id: '/settings/notifications',
+    path: '/settings/notifications',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
 const AuthenticatedSettingsEmailRoute =
@@ -296,6 +350,30 @@ const AuthenticatedDepositSarepayTransferRoute =
     path: '/deposit/sarepay-transfer',
     getParentRoute: () => AuthenticatedRoute,
   } as any)
+const LayoutLearnSureBallsIndexRoute =
+  LayoutLearnSureBallsIndexRouteImport.update({
+    id: '/learn/sure-balls/',
+    path: '/learn/sure-balls/',
+    getParentRoute: () => LayoutRoute,
+  } as any)
+const LayoutLearnSureBallsPaytableAndSystemsRoute =
+  LayoutLearnSureBallsPaytableAndSystemsRouteImport.update({
+    id: '/learn/sure-balls/paytable-and-systems',
+    path: '/learn/sure-balls/paytable-and-systems',
+    getParentRoute: () => LayoutRoute,
+  } as any)
+const LayoutLearnSureBallsMarketsAndColoursRoute =
+  LayoutLearnSureBallsMarketsAndColoursRouteImport.update({
+    id: '/learn/sure-balls/markets-and-colours',
+    path: '/learn/sure-balls/markets-and-colours',
+    getParentRoute: () => LayoutRoute,
+  } as any)
+const LayoutLearnSureBallsBonusesAndJackpotRoute =
+  LayoutLearnSureBallsBonusesAndJackpotRouteImport.update({
+    id: '/learn/sure-balls/bonuses-and-jackpot',
+    path: '/learn/sure-balls/bonuses-and-jackpot',
+    getParentRoute: () => LayoutRoute,
+  } as any)
 const AuthenticatedDepositVerifyDepositIdRoute =
   AuthenticatedDepositVerifyDepositIdRouteImport.update({
     id: '/deposit/verify/$depositId',
@@ -307,6 +385,10 @@ export interface FileRoutesByFullPath {
   '/': typeof LayoutIndexRoute
   '/app': typeof AppRoute
   '/auth': typeof AuthRouteWithChildren
+  '/get-app': typeof GetAppRoute
+  '/sure-balls-tv': typeof SureBallsTvRoute
+  '/api-integrations': typeof AuthenticatedApiIntegrationsRoute
+  '/bonuses': typeof AuthenticatedBonusesRoute
   '/favourite-balls': typeof AuthenticatedFavouriteBallsRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/transactions': typeof AuthenticatedTransactionsRoute
@@ -328,6 +410,7 @@ export interface FileRoutesByFullPath {
   '/promotions': typeof LayoutPromotionsRoute
   '/responsible-gambling': typeof LayoutResponsibleGamblingRoute
   '/results': typeof LayoutResultsRoute
+  '/sure-balls': typeof LayoutSureBallsRoute
   '/terms-and-condition': typeof LayoutTermsAndConditionRoute
   '/withdrawal-policy': typeof LayoutWithdrawalPolicyRoute
   '/auth/forgot-password': typeof AuthForgotPasswordRoute
@@ -339,20 +422,31 @@ export interface FileRoutesByFullPath {
   '/settings/bank': typeof AuthenticatedSettingsBankRoute
   '/settings/change-password': typeof AuthenticatedSettingsChangePasswordRoute
   '/settings/email': typeof AuthenticatedSettingsEmailRoute
+  '/settings/notifications': typeof AuthenticatedSettingsNotificationsRoute
   '/settings/profile': typeof AuthenticatedSettingsProfileRoute
   '/settings/referral': typeof AuthenticatedSettingsReferralRoute
   '/settings/verify-email': typeof AuthenticatedSettingsVerifyEmailRoute
   '/tickets/$ticketId': typeof AuthenticatedTicketsTicketIdRoute
+  '/s/$token': typeof LayoutSTokenRoute
   '/deposit/': typeof AuthenticatedDepositIndexRoute
   '/payouts/': typeof AuthenticatedPayoutsIndexRoute
   '/referrals/': typeof AuthenticatedReferralsIndexRoute
   '/tickets/': typeof AuthenticatedTicketsIndexRoute
+  '/learn/': typeof LayoutLearnIndexRoute
   '/deposit/verify/$depositId': typeof AuthenticatedDepositVerifyDepositIdRoute
+  '/learn/sure-balls/bonuses-and-jackpot': typeof LayoutLearnSureBallsBonusesAndJackpotRoute
+  '/learn/sure-balls/markets-and-colours': typeof LayoutLearnSureBallsMarketsAndColoursRoute
+  '/learn/sure-balls/paytable-and-systems': typeof LayoutLearnSureBallsPaytableAndSystemsRoute
+  '/learn/sure-balls/': typeof LayoutLearnSureBallsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof LayoutIndexRoute
   '/app': typeof AppRoute
   '/auth': typeof AuthRouteWithChildren
+  '/get-app': typeof GetAppRoute
+  '/sure-balls-tv': typeof SureBallsTvRoute
+  '/api-integrations': typeof AuthenticatedApiIntegrationsRoute
+  '/bonuses': typeof AuthenticatedBonusesRoute
   '/favourite-balls': typeof AuthenticatedFavouriteBallsRoute
   '/profile': typeof AuthenticatedProfileRoute
   '/transactions': typeof AuthenticatedTransactionsRoute
@@ -374,6 +468,7 @@ export interface FileRoutesByTo {
   '/promotions': typeof LayoutPromotionsRoute
   '/responsible-gambling': typeof LayoutResponsibleGamblingRoute
   '/results': typeof LayoutResultsRoute
+  '/sure-balls': typeof LayoutSureBallsRoute
   '/terms-and-condition': typeof LayoutTermsAndConditionRoute
   '/withdrawal-policy': typeof LayoutWithdrawalPolicyRoute
   '/auth/forgot-password': typeof AuthForgotPasswordRoute
@@ -385,15 +480,22 @@ export interface FileRoutesByTo {
   '/settings/bank': typeof AuthenticatedSettingsBankRoute
   '/settings/change-password': typeof AuthenticatedSettingsChangePasswordRoute
   '/settings/email': typeof AuthenticatedSettingsEmailRoute
+  '/settings/notifications': typeof AuthenticatedSettingsNotificationsRoute
   '/settings/profile': typeof AuthenticatedSettingsProfileRoute
   '/settings/referral': typeof AuthenticatedSettingsReferralRoute
   '/settings/verify-email': typeof AuthenticatedSettingsVerifyEmailRoute
   '/tickets/$ticketId': typeof AuthenticatedTicketsTicketIdRoute
+  '/s/$token': typeof LayoutSTokenRoute
   '/deposit': typeof AuthenticatedDepositIndexRoute
   '/payouts': typeof AuthenticatedPayoutsIndexRoute
   '/referrals': typeof AuthenticatedReferralsIndexRoute
   '/tickets': typeof AuthenticatedTicketsIndexRoute
+  '/learn': typeof LayoutLearnIndexRoute
   '/deposit/verify/$depositId': typeof AuthenticatedDepositVerifyDepositIdRoute
+  '/learn/sure-balls/bonuses-and-jackpot': typeof LayoutLearnSureBallsBonusesAndJackpotRoute
+  '/learn/sure-balls/markets-and-colours': typeof LayoutLearnSureBallsMarketsAndColoursRoute
+  '/learn/sure-balls/paytable-and-systems': typeof LayoutLearnSureBallsPaytableAndSystemsRoute
+  '/learn/sure-balls': typeof LayoutLearnSureBallsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -401,6 +503,10 @@ export interface FileRoutesById {
   '/_layout': typeof LayoutRouteWithChildren
   '/app': typeof AppRoute
   '/auth': typeof AuthRouteWithChildren
+  '/get-app': typeof GetAppRoute
+  '/sure-balls-tv': typeof SureBallsTvRoute
+  '/_authenticated/api-integrations': typeof AuthenticatedApiIntegrationsRoute
+  '/_authenticated/bonuses': typeof AuthenticatedBonusesRoute
   '/_authenticated/favourite-balls': typeof AuthenticatedFavouriteBallsRoute
   '/_authenticated/profile': typeof AuthenticatedProfileRoute
   '/_authenticated/transactions': typeof AuthenticatedTransactionsRoute
@@ -422,6 +528,7 @@ export interface FileRoutesById {
   '/_layout/promotions': typeof LayoutPromotionsRoute
   '/_layout/responsible-gambling': typeof LayoutResponsibleGamblingRoute
   '/_layout/results': typeof LayoutResultsRoute
+  '/_layout/sure-balls': typeof LayoutSureBallsRoute
   '/_layout/terms-and-condition': typeof LayoutTermsAndConditionRoute
   '/_layout/withdrawal-policy': typeof LayoutWithdrawalPolicyRoute
   '/auth/forgot-password': typeof AuthForgotPasswordRoute
@@ -434,15 +541,22 @@ export interface FileRoutesById {
   '/_authenticated/settings/bank': typeof AuthenticatedSettingsBankRoute
   '/_authenticated/settings/change-password': typeof AuthenticatedSettingsChangePasswordRoute
   '/_authenticated/settings/email': typeof AuthenticatedSettingsEmailRoute
+  '/_authenticated/settings/notifications': typeof AuthenticatedSettingsNotificationsRoute
   '/_authenticated/settings/profile': typeof AuthenticatedSettingsProfileRoute
   '/_authenticated/settings/referral': typeof AuthenticatedSettingsReferralRoute
   '/_authenticated/settings/verify-email': typeof AuthenticatedSettingsVerifyEmailRoute
   '/_authenticated/tickets/$ticketId': typeof AuthenticatedTicketsTicketIdRoute
+  '/_layout/s/$token': typeof LayoutSTokenRoute
   '/_authenticated/deposit/': typeof AuthenticatedDepositIndexRoute
   '/_authenticated/payouts/': typeof AuthenticatedPayoutsIndexRoute
   '/_authenticated/referrals/': typeof AuthenticatedReferralsIndexRoute
   '/_authenticated/tickets/': typeof AuthenticatedTicketsIndexRoute
+  '/_layout/learn/': typeof LayoutLearnIndexRoute
   '/_authenticated/deposit/verify/$depositId': typeof AuthenticatedDepositVerifyDepositIdRoute
+  '/_layout/learn/sure-balls/bonuses-and-jackpot': typeof LayoutLearnSureBallsBonusesAndJackpotRoute
+  '/_layout/learn/sure-balls/markets-and-colours': typeof LayoutLearnSureBallsMarketsAndColoursRoute
+  '/_layout/learn/sure-balls/paytable-and-systems': typeof LayoutLearnSureBallsPaytableAndSystemsRoute
+  '/_layout/learn/sure-balls/': typeof LayoutLearnSureBallsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -450,6 +564,10 @@ export interface FileRouteTypes {
     | '/'
     | '/app'
     | '/auth'
+    | '/get-app'
+    | '/sure-balls-tv'
+    | '/api-integrations'
+    | '/bonuses'
     | '/favourite-balls'
     | '/profile'
     | '/transactions'
@@ -471,6 +589,7 @@ export interface FileRouteTypes {
     | '/promotions'
     | '/responsible-gambling'
     | '/results'
+    | '/sure-balls'
     | '/terms-and-condition'
     | '/withdrawal-policy'
     | '/auth/forgot-password'
@@ -482,20 +601,31 @@ export interface FileRouteTypes {
     | '/settings/bank'
     | '/settings/change-password'
     | '/settings/email'
+    | '/settings/notifications'
     | '/settings/profile'
     | '/settings/referral'
     | '/settings/verify-email'
     | '/tickets/$ticketId'
+    | '/s/$token'
     | '/deposit/'
     | '/payouts/'
     | '/referrals/'
     | '/tickets/'
+    | '/learn/'
     | '/deposit/verify/$depositId'
+    | '/learn/sure-balls/bonuses-and-jackpot'
+    | '/learn/sure-balls/markets-and-colours'
+    | '/learn/sure-balls/paytable-and-systems'
+    | '/learn/sure-balls/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/app'
     | '/auth'
+    | '/get-app'
+    | '/sure-balls-tv'
+    | '/api-integrations'
+    | '/bonuses'
     | '/favourite-balls'
     | '/profile'
     | '/transactions'
@@ -517,6 +647,7 @@ export interface FileRouteTypes {
     | '/promotions'
     | '/responsible-gambling'
     | '/results'
+    | '/sure-balls'
     | '/terms-and-condition'
     | '/withdrawal-policy'
     | '/auth/forgot-password'
@@ -528,21 +659,32 @@ export interface FileRouteTypes {
     | '/settings/bank'
     | '/settings/change-password'
     | '/settings/email'
+    | '/settings/notifications'
     | '/settings/profile'
     | '/settings/referral'
     | '/settings/verify-email'
     | '/tickets/$ticketId'
+    | '/s/$token'
     | '/deposit'
     | '/payouts'
     | '/referrals'
     | '/tickets'
+    | '/learn'
     | '/deposit/verify/$depositId'
+    | '/learn/sure-balls/bonuses-and-jackpot'
+    | '/learn/sure-balls/markets-and-colours'
+    | '/learn/sure-balls/paytable-and-systems'
+    | '/learn/sure-balls'
   id:
     | '__root__'
     | '/_authenticated'
     | '/_layout'
     | '/app'
     | '/auth'
+    | '/get-app'
+    | '/sure-balls-tv'
+    | '/_authenticated/api-integrations'
+    | '/_authenticated/bonuses'
     | '/_authenticated/favourite-balls'
     | '/_authenticated/profile'
     | '/_authenticated/transactions'
@@ -564,6 +706,7 @@ export interface FileRouteTypes {
     | '/_layout/promotions'
     | '/_layout/responsible-gambling'
     | '/_layout/results'
+    | '/_layout/sure-balls'
     | '/_layout/terms-and-condition'
     | '/_layout/withdrawal-policy'
     | '/auth/forgot-password'
@@ -576,15 +719,22 @@ export interface FileRouteTypes {
     | '/_authenticated/settings/bank'
     | '/_authenticated/settings/change-password'
     | '/_authenticated/settings/email'
+    | '/_authenticated/settings/notifications'
     | '/_authenticated/settings/profile'
     | '/_authenticated/settings/referral'
     | '/_authenticated/settings/verify-email'
     | '/_authenticated/tickets/$ticketId'
+    | '/_layout/s/$token'
     | '/_authenticated/deposit/'
     | '/_authenticated/payouts/'
     | '/_authenticated/referrals/'
     | '/_authenticated/tickets/'
+    | '/_layout/learn/'
     | '/_authenticated/deposit/verify/$depositId'
+    | '/_layout/learn/sure-balls/bonuses-and-jackpot'
+    | '/_layout/learn/sure-balls/markets-and-colours'
+    | '/_layout/learn/sure-balls/paytable-and-systems'
+    | '/_layout/learn/sure-balls/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -592,10 +742,26 @@ export interface RootRouteChildren {
   LayoutRoute: typeof LayoutRouteWithChildren
   AppRoute: typeof AppRoute
   AuthRoute: typeof AuthRouteWithChildren
+  GetAppRoute: typeof GetAppRoute
+  SureBallsTvRoute: typeof SureBallsTvRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/sure-balls-tv': {
+      id: '/sure-balls-tv'
+      path: '/sure-balls-tv'
+      fullPath: '/sure-balls-tv'
+      preLoaderRoute: typeof SureBallsTvRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/get-app': {
+      id: '/get-app'
+      path: '/get-app'
+      fullPath: '/get-app'
+      preLoaderRoute: typeof GetAppRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/auth': {
       id: '/auth'
       path: '/auth'
@@ -664,6 +830,13 @@ declare module '@tanstack/react-router' {
       path: '/terms-and-condition'
       fullPath: '/terms-and-condition'
       preLoaderRoute: typeof LayoutTermsAndConditionRouteImport
+      parentRoute: typeof LayoutRoute
+    }
+    '/_layout/sure-balls': {
+      id: '/_layout/sure-balls'
+      path: '/sure-balls'
+      fullPath: '/sure-balls'
+      preLoaderRoute: typeof LayoutSureBallsRouteImport
       parentRoute: typeof LayoutRoute
     }
     '/_layout/results': {
@@ -813,6 +986,27 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedFavouriteBallsRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/bonuses': {
+      id: '/_authenticated/bonuses'
+      path: '/bonuses'
+      fullPath: '/bonuses'
+      preLoaderRoute: typeof AuthenticatedBonusesRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/api-integrations': {
+      id: '/_authenticated/api-integrations'
+      path: '/api-integrations'
+      fullPath: '/api-integrations'
+      preLoaderRoute: typeof AuthenticatedApiIntegrationsRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_layout/learn/': {
+      id: '/_layout/learn/'
+      path: '/learn'
+      fullPath: '/learn/'
+      preLoaderRoute: typeof LayoutLearnIndexRouteImport
+      parentRoute: typeof LayoutRoute
+    }
     '/_authenticated/tickets/': {
       id: '/_authenticated/tickets/'
       path: '/tickets'
@@ -841,6 +1035,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDepositIndexRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_layout/s/$token': {
+      id: '/_layout/s/$token'
+      path: '/s/$token'
+      fullPath: '/s/$token'
+      preLoaderRoute: typeof LayoutSTokenRouteImport
+      parentRoute: typeof LayoutRoute
+    }
     '/_authenticated/tickets/$ticketId': {
       id: '/_authenticated/tickets/$ticketId'
       path: '/tickets/$ticketId'
@@ -867,6 +1068,13 @@ declare module '@tanstack/react-router' {
       path: '/settings/profile'
       fullPath: '/settings/profile'
       preLoaderRoute: typeof AuthenticatedSettingsProfileRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
+    '/_authenticated/settings/notifications': {
+      id: '/_authenticated/settings/notifications'
+      path: '/settings/notifications'
+      fullPath: '/settings/notifications'
+      preLoaderRoute: typeof AuthenticatedSettingsNotificationsRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
     '/_authenticated/settings/email': {
@@ -911,6 +1119,34 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedDepositSarepayTransferRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_layout/learn/sure-balls/': {
+      id: '/_layout/learn/sure-balls/'
+      path: '/learn/sure-balls'
+      fullPath: '/learn/sure-balls/'
+      preLoaderRoute: typeof LayoutLearnSureBallsIndexRouteImport
+      parentRoute: typeof LayoutRoute
+    }
+    '/_layout/learn/sure-balls/paytable-and-systems': {
+      id: '/_layout/learn/sure-balls/paytable-and-systems'
+      path: '/learn/sure-balls/paytable-and-systems'
+      fullPath: '/learn/sure-balls/paytable-and-systems'
+      preLoaderRoute: typeof LayoutLearnSureBallsPaytableAndSystemsRouteImport
+      parentRoute: typeof LayoutRoute
+    }
+    '/_layout/learn/sure-balls/markets-and-colours': {
+      id: '/_layout/learn/sure-balls/markets-and-colours'
+      path: '/learn/sure-balls/markets-and-colours'
+      fullPath: '/learn/sure-balls/markets-and-colours'
+      preLoaderRoute: typeof LayoutLearnSureBallsMarketsAndColoursRouteImport
+      parentRoute: typeof LayoutRoute
+    }
+    '/_layout/learn/sure-balls/bonuses-and-jackpot': {
+      id: '/_layout/learn/sure-balls/bonuses-and-jackpot'
+      path: '/learn/sure-balls/bonuses-and-jackpot'
+      fullPath: '/learn/sure-balls/bonuses-and-jackpot'
+      preLoaderRoute: typeof LayoutLearnSureBallsBonusesAndJackpotRouteImport
+      parentRoute: typeof LayoutRoute
+    }
     '/_authenticated/deposit/verify/$depositId': {
       id: '/_authenticated/deposit/verify/$depositId'
       path: '/deposit/verify/$depositId'
@@ -922,6 +1158,8 @@ declare module '@tanstack/react-router' {
 }
 
 interface AuthenticatedRouteChildren {
+  AuthenticatedApiIntegrationsRoute: typeof AuthenticatedApiIntegrationsRoute
+  AuthenticatedBonusesRoute: typeof AuthenticatedBonusesRoute
   AuthenticatedFavouriteBallsRoute: typeof AuthenticatedFavouriteBallsRoute
   AuthenticatedProfileRoute: typeof AuthenticatedProfileRoute
   AuthenticatedTransactionsRoute: typeof AuthenticatedTransactionsRoute
@@ -933,6 +1171,7 @@ interface AuthenticatedRouteChildren {
   AuthenticatedSettingsBankRoute: typeof AuthenticatedSettingsBankRoute
   AuthenticatedSettingsChangePasswordRoute: typeof AuthenticatedSettingsChangePasswordRoute
   AuthenticatedSettingsEmailRoute: typeof AuthenticatedSettingsEmailRoute
+  AuthenticatedSettingsNotificationsRoute: typeof AuthenticatedSettingsNotificationsRoute
   AuthenticatedSettingsProfileRoute: typeof AuthenticatedSettingsProfileRoute
   AuthenticatedSettingsReferralRoute: typeof AuthenticatedSettingsReferralRoute
   AuthenticatedSettingsVerifyEmailRoute: typeof AuthenticatedSettingsVerifyEmailRoute
@@ -945,6 +1184,8 @@ interface AuthenticatedRouteChildren {
 }
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
+  AuthenticatedApiIntegrationsRoute: AuthenticatedApiIntegrationsRoute,
+  AuthenticatedBonusesRoute: AuthenticatedBonusesRoute,
   AuthenticatedFavouriteBallsRoute: AuthenticatedFavouriteBallsRoute,
   AuthenticatedProfileRoute: AuthenticatedProfileRoute,
   AuthenticatedTransactionsRoute: AuthenticatedTransactionsRoute,
@@ -958,6 +1199,8 @@ const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedSettingsChangePasswordRoute:
     AuthenticatedSettingsChangePasswordRoute,
   AuthenticatedSettingsEmailRoute: AuthenticatedSettingsEmailRoute,
+  AuthenticatedSettingsNotificationsRoute:
+    AuthenticatedSettingsNotificationsRoute,
   AuthenticatedSettingsProfileRoute: AuthenticatedSettingsProfileRoute,
   AuthenticatedSettingsReferralRoute: AuthenticatedSettingsReferralRoute,
   AuthenticatedSettingsVerifyEmailRoute: AuthenticatedSettingsVerifyEmailRoute,
@@ -991,9 +1234,16 @@ interface LayoutRouteChildren {
   LayoutPromotionsRoute: typeof LayoutPromotionsRoute
   LayoutResponsibleGamblingRoute: typeof LayoutResponsibleGamblingRoute
   LayoutResultsRoute: typeof LayoutResultsRoute
+  LayoutSureBallsRoute: typeof LayoutSureBallsRoute
   LayoutTermsAndConditionRoute: typeof LayoutTermsAndConditionRoute
   LayoutWithdrawalPolicyRoute: typeof LayoutWithdrawalPolicyRoute
   LayoutIndexRoute: typeof LayoutIndexRoute
+  LayoutSTokenRoute: typeof LayoutSTokenRoute
+  LayoutLearnIndexRoute: typeof LayoutLearnIndexRoute
+  LayoutLearnSureBallsBonusesAndJackpotRoute: typeof LayoutLearnSureBallsBonusesAndJackpotRoute
+  LayoutLearnSureBallsMarketsAndColoursRoute: typeof LayoutLearnSureBallsMarketsAndColoursRoute
+  LayoutLearnSureBallsPaytableAndSystemsRoute: typeof LayoutLearnSureBallsPaytableAndSystemsRoute
+  LayoutLearnSureBallsIndexRoute: typeof LayoutLearnSureBallsIndexRoute
 }
 
 const LayoutRouteChildren: LayoutRouteChildren = {
@@ -1013,9 +1263,19 @@ const LayoutRouteChildren: LayoutRouteChildren = {
   LayoutPromotionsRoute: LayoutPromotionsRoute,
   LayoutResponsibleGamblingRoute: LayoutResponsibleGamblingRoute,
   LayoutResultsRoute: LayoutResultsRoute,
+  LayoutSureBallsRoute: LayoutSureBallsRoute,
   LayoutTermsAndConditionRoute: LayoutTermsAndConditionRoute,
   LayoutWithdrawalPolicyRoute: LayoutWithdrawalPolicyRoute,
   LayoutIndexRoute: LayoutIndexRoute,
+  LayoutSTokenRoute: LayoutSTokenRoute,
+  LayoutLearnIndexRoute: LayoutLearnIndexRoute,
+  LayoutLearnSureBallsBonusesAndJackpotRoute:
+    LayoutLearnSureBallsBonusesAndJackpotRoute,
+  LayoutLearnSureBallsMarketsAndColoursRoute:
+    LayoutLearnSureBallsMarketsAndColoursRoute,
+  LayoutLearnSureBallsPaytableAndSystemsRoute:
+    LayoutLearnSureBallsPaytableAndSystemsRoute,
+  LayoutLearnSureBallsIndexRoute: LayoutLearnSureBallsIndexRoute,
 }
 
 const LayoutRouteWithChildren =
@@ -1040,6 +1300,8 @@ const rootRouteChildren: RootRouteChildren = {
   LayoutRoute: LayoutRouteWithChildren,
   AppRoute: AppRoute,
   AuthRoute: AuthRouteWithChildren,
+  GetAppRoute: GetAppRoute,
+  SureBallsTvRoute: SureBallsTvRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

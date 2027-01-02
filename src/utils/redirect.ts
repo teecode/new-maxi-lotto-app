@@ -20,5 +20,7 @@ export function normalizeRedirectTarget(
     // fall through to the relative-path handling below
   }
 
-  return trimmed.startsWith("/") ? trimmed : fallback;
+  return trimmed.startsWith("/") && !trimmed.startsWith("//") && !trimmed.startsWith("/\\")
+    ? trimmed
+    : fallback;
 }

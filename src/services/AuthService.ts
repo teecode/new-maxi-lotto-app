@@ -8,7 +8,8 @@ export const registerUser = async (
 	email: string,
 	password: string,
 	phoneNumber: string,
-	referralCode?: string
+	referralCode?: string,
+	marketingOptIn?: boolean
 ): Promise<User> => {
 	try {
 		const response = await apiClient.post<User>('User/signup', {
@@ -17,6 +18,8 @@ export const registerUser = async (
 			password,
 			phoneNumber,
 			referralCode,
+			// The form's unticked "bonus alerts and offers" box, recorded as the customer's choice
+			marketingOptIn: marketingOptIn === true,
 		});
 		return response.data;
 	} catch (error: any) {

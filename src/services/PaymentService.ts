@@ -10,7 +10,8 @@ export const depositFunds = async (
 	customerId: number,
 	amount: number,
 	paymentProvider?: string,
-	bankId?: number
+	bankId?: number,
+	saveCard = true
 ): Promise<DepositResponse> => {
 	try {
 		// /api/Payments/paystack/Deposit/Request
@@ -22,6 +23,7 @@ export const depositFunds = async (
 				amount,
 				paymentProviderValue,
 				bankId,
+				saveCard,
 			}
 		);
 		return response.data;
@@ -37,17 +39,24 @@ export const depositFunds = async (
 
 // verify Deposit
 // /api/Payments/paystack/verify/{reference}
-export const verifyDeposit = async (reference: string): Promise<verifyResponseProps> => {
+export const verifyDeposit = async (
+	reference: string,
+	saveCard?: boolean
+): Promise<verifyResponseProps> => {
 	try {
+		const query = typeof saveCard === 'boolean' ? `?saveCard=${saveCard}` : '';
 		const response = await apiClient.post<verifyResponseProps>(
-			'Payments/paystack/verify/' + reference
+			`Payments/paystack/verify/${reference}${query}`
 		);
 		return response.data;
 	} catch (error: any) {
 		if (error.response && error.response.data) {
+			const msg =
+				typeof error.response.data === 'string'
+					? error.response.data
+					: error.response.data.error || error.response.data.message;
 			throw new Error(
-				error.response.data.error ||
-					'Deposit verification failed. Please try again.'
+				msg || 'Deposit verification failed. Please try again.'
 			);
 		}
 		throw new Error('Network error, please check your connection.');

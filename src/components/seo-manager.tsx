@@ -3,6 +3,7 @@ import { useRouterState } from '@tanstack/react-router'
 import {
   DEFAULT_DESCRIPTION,
   DEFAULT_OG_IMAGE,
+  DEFAULT_OG_IMAGE_ALT,
   PRODUCTION_HOST,
   ROBOTS_INDEX,
   SEO_PAGES,
@@ -51,6 +52,7 @@ function applyPageSeo(pathname: string) {
   const description = page?.description ?? DEFAULT_DESCRIPTION
   const url = absoluteUrl(page?.path ?? path)
   const image = page?.ogImage ?? DEFAULT_OG_IMAGE
+  const imageAlt = page?.ogImageAlt ?? DEFAULT_OG_IMAGE_ALT
 
   if (url !== serverCanonical) document.getElementById('seo-jsonld')?.remove()
 
@@ -62,6 +64,7 @@ function applyPageSeo(pathname: string) {
   setMeta('property', 'og:title', title)
   setMeta('property', 'og:description', description)
   setMeta('property', 'og:image', image)
+  setMeta('property', 'og:image:alt', imageAlt)
   setMeta('name', 'twitter:title', title)
   setMeta('name', 'twitter:description', description)
   setMeta('name', 'twitter:image', image)

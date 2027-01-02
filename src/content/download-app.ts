@@ -3,6 +3,12 @@ import type { GuideContent } from './types'
 /** Served from the site itself (IIS has a MIME type for .apk in public/web.config). */
 export const APK_URL = '/downloads/maxilotto.apk'
 
+/**
+ * The app banner on the home page: maxilotto.ng/#get-app scrolls to it, and maxilotto.ng/get-app (routes/get-app.tsx)
+ * is the short address to share in SMS, posts and QR codes.
+ */
+export const APP_SECTION_ID = 'get-app'
+
 export const DOWNLOAD_APP_GUIDE: GuideContent = {
   title: 'MaxiLotto App',
   subtitle: 'Download the official MaxiLotto app for Android',

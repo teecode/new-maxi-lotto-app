@@ -1,51 +1,72 @@
-import {createFileRoute} from '@tanstack/react-router'
-import {Badge} from "@/components/ui/badge"
+import {createFileRoute, Link, useNavigate} from '@tanstack/react-router'
+import {LoadBookingCode} from '@/components/bookings/load-booking-code'
+import {bookedCodeToAccumulator} from '@/lib/booking-spotlight'
+import type {BookedCode} from '@/types/booking'
 import {Button} from "@/components/ui/button"
-import {Separator} from "@/components/ui/separator"
-import {Popover, PopoverContent, PopoverTrigger} from "@/components/ui/popover"
 import {useFetchDailyGames, useGetBetTypes, useGetBlockingRules} from "@/hooks/useGames"
 import {usePlaceBet} from "@/hooks/usePlaceBet"
 import useAuthStore from "@/store/authStore"
 import {useBetStore} from "@/store/bet-store"
 import type {BetList, BetType, Game} from "@/types/game"
-import type {EmblaOptionsType} from 'embla-carousel'
-import {InfoIcon, ShoppingBasketIcon, Trash2Icon} from "lucide-react"
-import {useCallback, useMemo, useState} from "react"
+import {Check, CircleAlert, CheckCircle2, Gift, Info, Layers, Lock, X} from "lucide-react"
+import {useCallback, useEffect, useMemo, useState, type CSSProperties} from "react"
 import {toast} from "sonner"
-import GameCarousel from '@/components/play/game-carousel'
-import {cn} from "@/lib/utils"
-import PageHeader from "@/components/layouts/page-header.tsx";
+import {BookedTicketDialog} from '@/components/play/booked-ticket-dialog'
+import DrawPicker from '@/components/play/draw-picker'
+import StepLabel from '@/components/play/step-label'
+import WalletChip from '@/components/play/wallet-chip'
+import SlipSheet, {useWideScreen} from '@/components/play/slip-sheet'
+import {cn, formatCurrency} from "@/lib/utils"
+import {sortGamesForPlay} from "@/lib/sort-games"
+import {isDrawAvailable, resolveSelectedDraw} from "@/lib/draw-availability"
+import {buildMarketGroups, type MarketRow} from "@/lib/accumulator-markets"
 import { ContentSections } from '@/components/content/content-sections'
 import { ACCUMULATOR_SECTIONS } from '@/content/accumulator'
+import VoucherPicker from '@/components/play/voucher-picker'
+import {useRuleNames} from '@/components/bonus/voucher-card'
+import {useMyVouchers, useRefreshBonuses} from '@/hooks/useBonusPromotions'
+import {ACCUMULATOR, checkVoucher, naira, ticketTypeFits} from '@/lib/bonus-words'
 
 export const Route = createFileRoute('/_layout/accumulator')({
   component: AccumulatorPage,
+  // ?voucher=<id>: arrive ready to pay with that free ticket ("Play an accumulator" on a voucher)
+  // ?code=<booking code>: arrive with that accumulator booking on the slip ("Play it" on a booking)
+  validateSearch: (search: Record<string, unknown>): { voucher?: string; code?: number } => ({
+    ...(search.voucher ? {voucher: String(search.voucher)} : {}),
+    // A number, so the address reads ?code=10004116 (text that looks like a number is written in quotes)
+    ...(Number(String(search.code ?? '').replace(/\D/g, '')) > 0 ? {code: Number(String(search.code).replace(/\D/g, ''))} : {}),
+  }),
 })
 
-const OPTIONS: EmblaOptionsType = {loop: true}
-
-// Market group descriptions for the info tooltips
+// What each market is about, shown under its name
 const MARKET_DESCRIPTIONS: Record<string, string> = {
-  "HI_LO": "Predict whether a drawn ball will be higher or lower than a specific number. For example, 'First Ball > 50' wins if the number of the first drawn ball is greater than 50.",
-  "COMP": "Compare the values of specific drawn balls against each other. For example, predict whether the number of the 1st ball will be greater than the number of the 2nd ball.",
-  "SUM": "Predict the total sum of all drawn balls. You bet on whether the combined total will fall above or below a certain threshold.",
-  "OE": "Predict whether a specific drawn ball (or combination) will be an Odd or Even number. Simple 50/50 style market with varying odds.",
-  "DEC": "Predict the decade range that a specific ball will fall into. For example, whether the number of the first drawn ball will be in the 1-10, 11-20, 21-30 range, etc.",
-  "PRIME_F": "Predict if the First Ball drawn will be a Prime Number (divisible only by 1 and itself).",
-  "PRIME_L": "Predict if the Last Ball drawn will be a Prime Number.",
-  "SQR_F": "Predict if the First Ball drawn will be a Perfect Square (e.g. 1, 4, 9, 16, 25...).",
-  "SQR_L": "Predict if the Last Ball drawn will be a Perfect Square.",
-  "SEQ": "Predict if the 5 winning numbers will follow a specific sequence pattern (Strictly Increasing or Decreasing).",
-  "SUM_OE": "Predict whether the sum of all 5 balls will be Odd or Even.",
-  "MOD3_F": "Predict the remainder when the First Ball is divided by 3.",
+  "HI_LO": "Will the ball be higher or lower than the number you pick? 'Higher than 50' wins if it is 51 or more.",
+  "COMP": "Compare drawn balls with each other, for example whether the first ball is bigger than the last.",
+  "SUM": "The total of all 5 drawn balls: above, below or inside the range you pick.",
+  "OE": "Whether the ball is an odd or an even number.",
+  "DEC": "Which group of ten the first ball falls in.",
+  "PRIME_F": "Whether the first ball is a prime number (2, 3, 5, 7, 11…).",
+  "PRIME_L": "Whether the last ball is a prime number (2, 3, 5, 7, 11…).",
+  "SQR_F": "Whether the first ball is a perfect square (1, 4, 9, 16, 25…).",
+  "SQR_L": "Whether the last ball is a perfect square (1, 4, 9, 16, 25…).",
+  "SEQ": "Whether the 5 balls come out in rising order, falling order, or mixed.",
+  "SUM_OE": "Whether the total of all 5 balls is odd or even.",
+  "MOD3_F": "The remainder when the first ball is divided by 3.",
 }
+
+const QUICK_STAKES = [50, 100, 200, 500, 1000]
 
 function AccumulatorPage() {
   const [stakeAmount, setStakeAmount] = useState<number>(100)
   const [winningType, setWinningType] = useState<number>(1) // 1: Normal, 2: Machine
+  const [activeCategory, setActiveCategory] = useState<string>("ALL")
+  // Phones: market descriptions open one at a time, and the slip is a sheet opened from the bar
+  const [infoOpen, setInfoOpen] = useState<string | null>(null)
+  const [slipOpen, setSlipOpen] = useState(false)
+  const wide = useWideScreen()
 
-  // Use bet store for selected game to ensure carousel highlighting works
-  const {selectedGame, setSelectedGame} = useBetStore()
+  // Use bet store for selected game to ensure the draw picker highlights it
+  const {selectedGame: savedGame, setSelectedGame} = useBetStore()
 
   const MIN_STAKE = 50
   const MAX_POTENTIAL_WIN = 500000
@@ -55,56 +76,46 @@ function AccumulatorPage() {
     selectionName: string
   }[]>([])
 
-  const {data: betTypes} = useGetBetTypes(2) // Fetch Accumulator BetTypes (GameType 2)
+  const {data: betTypes, isLoading: betTypesLoading} = useGetBetTypes(2) // Fetch Accumulator BetTypes (GameType 2)
   const {data: blockingRules} = useGetBlockingRules()
-  const {minimalUser: user, syncUser} = useAuthStore(state => state)
-  const {data: games} = useFetchDailyGames()
+  const {isAuthenticated, minimalUser: user, syncUser} = useAuthStore(state => state)
+  const {data: games, isLoading: gamesLoading} = useFetchDailyGames()
+  const selectedGame = useMemo(() => resolveSelectedDraw(savedGame, games), [savedGame, games])
 
-  // DYNAMIC GROUPING
-  const groupedMarkets = useMemo(() => {
-    if (!betTypes) return []
+  const sortedGames = useMemo(() => (games ? sortGamesForPlay(games) : []), [games])
 
-    // Filter relevant types for Accumulator
-    const relevantTypes = betTypes.filter(bt =>
-      bt.groupCode === "HI_LO" ||
-      bt.groupCode === "COMP" ||
-      bt.groupCode === "SUM" ||
-      bt.groupCode === "OE" ||
-      bt.groupCode === "DEC" ||
-      bt.groupCode === "PRIME_F" ||
-      bt.groupCode === "PRIME_L" ||
-      bt.groupCode === "SQR_F" ||
-      bt.groupCode === "SQR_L" ||
-      bt.groupCode === "SEQ" ||
-      bt.groupCode === "SUM_OE" ||
-      bt.groupCode === "MOD3_F"
-    );
-
-    // Group by NAP or NapDescription
-    const groups: Record<string, BetType[]> = {}
-
-    relevantTypes.forEach(bt => {
-      const category = bt.napDescription || bt.nap || "Other";
-      if (!groups[category]) groups[category] = [];
-      groups[category].push(bt);
-    });
-
-    return Object.entries(groups).map(([title, items]) => ({
-      title,
-      items: items.sort((a, b) => a.code.localeCompare(b.code))
-    }));
-
-  }, [betTypes])
-
-
-  const handleSelectedGame = (game: Game) => {
-    if (game) {
-      setSelectedGame(game)
-      setAccumulatorLegs([])
+  useEffect(() => {
+    if (!selectedGame && sortedGames.length > 0) {
+      const firstOpen = sortedGames.find(isDrawAvailable)
+      if (firstOpen) setSelectedGame(firstOpen)
     }
+  }, [selectedGame, sortedGames, setSelectedGame])
+
+  // Machine bets only exist on games that draw machine numbers
+  useEffect(() => {
+    if (!selectedGame?.allowMachineNumberBet) setWinningType(1)
+  }, [selectedGame?.gameID, selectedGame?.allowMachineNumberBet])
+
+  const groupedMarkets = useMemo(() => buildMarketGroups(betTypes, blockingRules), [betTypes, blockingRules])
+
+  // The selections do not depend on the draw, so they stay when another draw is chosen
+  const handleSelectedGame = (game: Game) => {
+    if (game) setSelectedGame(game)
   }
 
-  const toggleLeg = (betType: BetType) => {
+  /** The limit a choice would break, when its market already has as many picks as it allows. */
+  const limitFor = useCallback((betType: BetType) => {
+    if (!blockingRules || !blockingRules.groups) return null
+    if (accumulatorLegs.some(l => l.betType.betTypeID === betType.betTypeID)) return null
+    for (const group of blockingRules.groups) {
+      if (!group.codes.includes(betType.quickPlayCode)) continue
+      const picked = accumulatorLegs.filter(leg => group.codes.includes(leg.betType.quickPlayCode)).length
+      if (group.maxSelections !== -1 && picked >= group.maxSelections) return group
+    }
+    return null
+  }, [blockingRules, accumulatorLegs])
+
+  const toggleLeg = (betType: BetType, row?: MarketRow) => {
     if (!selectedGame) {
       toast.error("Please select a game first")
       return
@@ -113,34 +124,18 @@ function AccumulatorPage() {
     const exists = accumulatorLegs.find(l => l.betType.betTypeID === betType.betTypeID)
     if (exists) {
       setAccumulatorLegs(prev => prev.filter(l => l.betType.betTypeID !== betType.betTypeID))
-    } else {
-      setAccumulatorLegs(prev => [...prev, {betType, selectionName: betType.description || betType.code}])
+      return
     }
+    const limit = limitFor(betType)
+    if (limit) {
+      const where = row?.heading ? `“${betType.napDescription}: ${row.heading}”` : `“${betType.napDescription}”`
+      toast.error(`You can pick ${limit.maxSelections === 1 ? 'only 1' : `up to ${limit.maxSelections}`} from ${where}.`, {
+        description: 'Take one of those off your slip to choose this instead.',
+      })
+      return
+    }
+    setAccumulatorLegs(prev => [...prev, {betType, selectionName: betType.description || betType.code}])
   }
-
-  const isBetDisabled = useCallback((betType: BetType) => {
-    if (!blockingRules || !blockingRules.groups) return false;
-
-    // Group iteration
-    for (const group of blockingRules.groups) {
-      if (group.codes.includes(betType.quickPlayCode)) {
-        // Count how many selected bets are in this group
-        const selectionsInGroup = accumulatorLegs.filter(leg =>
-          group.codes.includes(leg.betType.quickPlayCode)
-        ).length;
-
-        // If limit reached/exceeded
-        if (group.maxSelections !== -1 && selectionsInGroup >= group.maxSelections) {
-          // Allow already selected items to remain explicitly enabled (so they can be toggled off)
-          const isAlreadySelected = accumulatorLegs.some(l => l.betType.betTypeID === betType.betTypeID);
-          if (!isAlreadySelected) {
-            return true;
-          }
-        }
-      }
-    }
-    return false;
-  }, [blockingRules, accumulatorLegs]);
 
   const totalOdds = useMemo(() => {
     if (accumulatorLegs.length === 0) return 0
@@ -171,6 +166,62 @@ function AccumulatorPage() {
     }))
   }, [accumulatorLegs, stakeAmount, winningType])
 
+  // Free tickets that pay for an accumulator (not the 5/90-only ones). An accumulator stakes once, whatever its
+  // legs, so the stake must fit the free ticket; choosing one lowers a bigger stake to its value.
+  const search = Route.useSearch()
+  const navigate = useNavigate()
+
+  // An accumulator booking code: its draw, legs, stake and draw set replace the slip, which opens to be placed
+  const loadBookedCode = (booked: BookedCode) => {
+    const game = sortedGames.find((g) => g.gameID === booked.dailyGameId)
+    if (!game || !isDrawAvailable(game)) {
+      toast.error(`Code ${booked.bookingCode} was for ${booked.gameName}, which is unavailable`, {
+        description: 'Build a fresh accumulator for an available draw.',
+      })
+      return false
+    }
+    const {legs, stake, winningType: drawSet, skipped} = bookedCodeToAccumulator(booked, betTypes ?? [])
+    if (legs.length < 2) {
+      toast.error(`The selections on code ${booked.bookingCode} are no longer offered`, {description: 'Build your accumulator for this draw instead.'})
+      return false
+    }
+    setSelectedGame(game)
+    setAccumulatorLegs(legs)
+    if (stake > 0) setStakeAmount(stake)
+    setWinningType(game.allowMachineNumberBet ? drawSet : 1)
+    toast.success(`Code ${booked.bookingCode} is on your slip`, {
+      description: `${legs.length} selections on ${game.gameName}${skipped ? `; ${skipped} no longer offered, left out` : ''}. Check it, then place your bet.`,
+    })
+    window.setTimeout(() => setSlipOpen(true), 350)
+    return true
+  }
+  const {data: myVouchers = []} = useMyVouchers()
+  const vouchers = useMemo(() => myVouchers.filter(v => ticketTypeFits(v.ticketType, ACCUMULATOR)), [myVouchers])
+  const refreshBonuses = useRefreshBonuses()
+  const {gameName, betTypeName} = useRuleNames()
+  const [voucherId, setVoucherId] = useState<string | null>(null)
+  const [voucherFromLink, setVoucherFromLink] = useState(false)
+  const chooseVoucher = useCallback((id: string | null) => {
+    setVoucherId(id)
+    const chosen = vouchers.find(v => String(v.id) === id)
+    if (chosen) setStakeAmount(stake => Math.min(stake, chosen.amount))
+  }, [vouchers])
+  useEffect(() => {
+    if (search.voucher && !voucherFromLink && vouchers.some(v => String(v.id) === search.voucher)) {
+      chooseVoucher(search.voucher)
+      setVoucherFromLink(true)
+    }
+  }, [search.voucher, vouchers, voucherFromLink, chooseVoucher])
+  // A voucher that has just been used (or expired) drops out of the choice
+  useEffect(() => {
+    if (voucherId && vouchers.length && !vouchers.some(v => String(v.id) === voucherId)) setVoucherId(null)
+  }, [vouchers, voucherId])
+  const voucher = vouchers.find(v => String(v.id) === voucherId) ?? null
+  const voucherCheck = voucher && formattedBetsList.length
+    ? checkVoucher(voucher, formattedBetsList, selectedGame, gameName, betTypeName, ACCUMULATOR)
+    : null
+  const linkedVoucher = search.voucher ? vouchers.find(v => String(v.id) === search.voucher) : undefined
+
   const {
     handlePlaceBet,
     loading,
@@ -187,313 +238,513 @@ function AccumulatorPage() {
       setStakeAmount(100)
     },
     syncUser,
-    ticketType: 2 // Accumulator
+    ticketType: 2, // Accumulator
+    voucherId: voucher && voucherCheck?.ok ? voucherId : null,
+    onVoucherUsed: () => {
+      setVoucherId(null)
+      refreshBonuses()
+    }
   })
+
+  const legsShort = Math.max(0, 2 - accumulatorLegs.length)
+  const overMax = potentialWin > MAX_POTENTIAL_WIN
+  const cannotBook = accumulatorLegs.length < 2 || !selectedGame || !isDrawAvailable(selectedGame) || loading || bookingLoading || stakeAmount < MIN_STAKE || overMax
+  // What still stops the ticket, in the order a player meets it
+  const blocker = !selectedGame
+    ? 'Choose a draw'
+    : !isDrawAvailable(selectedGame)
+      ? 'This draw is unavailable. Choose another draw.'
+    : legsShort > 0
+      ? `Add ${legsShort} more selection${legsShort > 1 ? 's' : ''}: an accumulator needs at least 2`
+      : stakeAmount < MIN_STAKE
+        ? `The stake must be at least ₦${MIN_STAKE}`
+        : overMax
+          ? `Potential winning cannot be more than ${formatCurrency(MAX_POTENTIAL_WIN)}: lower the stake or drop a selection`
+          : null
+  const canPlace = !blocker && !(!!voucher && !voucherCheck?.ok)
+  // The same, in a few words for the phone bar
+  const barNote = legsShort > 0
+    ? `Add ${legsShort} more to play`
+    : stakeAmount < MIN_STAKE
+      ? `Stake at least ₦${MIN_STAKE}`
+      : overMax
+        ? `Over the ${formatCurrency(MAX_POTENTIAL_WIN)} limit`
+        : `Win ${formatCurrency(potentialWin)}`
+
+  // An empty slip has nothing to show in the sheet (last selection removed, ticket placed or cleared)
+  useEffect(() => {
+    if (accumulatorLegs.length === 0) setSlipOpen(false)
+  }, [accumulatorLegs.length])
+
+  const picksIn = (title: string) => accumulatorLegs.filter(l => (l.betType.napDescription || l.betType.nap || 'Other') === title).length
+  const visibleGroups = groupedMarkets.filter((group) => activeCategory === "ALL" || group.title === activeCategory)
+
+  const clearSlip = () => {
+    setAccumulatorLegs([])
+    setStakeAmount(100)
+    toast.success("All selections cleared!")
+  }
 
   return (
     <>
-      <PageHeader title="Lotto Accumulator" subtitle="Combine predictions for one game and multiply the odds" />
-      <section className="py-8 sm:py-12 min-h-screen bg-gray-50">
-        <div className="container mx-auto px-4">
-          {/* Game Selection */}
-          {games && (
-            <GameCarousel handleSelectedGame={handleSelectedGame} games={games} options={OPTIONS}/>
+      <section className="relative overflow-x-clip bg-gradient-to-b from-[#0A4B7F] via-[#0185B6] to-[#01B1A8] pt-20 pb-40 sm:pt-28 lg:pb-16">
+        <div aria-hidden className="pointer-events-none absolute -left-32 top-10 hidden size-96 rounded-full bg-[#01B1A8]/30 blur-3xl sm:block"/>
+        <div aria-hidden className="pointer-events-none absolute -right-24 top-64 hidden size-[28rem] rounded-full bg-[#FFF100]/10 blur-3xl sm:block"/>
+
+        <div className="container relative mx-auto px-4">
+          {/* Title and wallet */}
+          <div className="mb-3 flex items-center justify-between gap-3 sm:mb-5 sm:flex-wrap sm:items-end">
+            <div className="min-w-0">
+              <p className="hidden text-[11px] font-black uppercase tracking-[0.22em] text-[#FFF100] sm:block">Maxi Special Combo</p>
+              <h1 className="font-montserrat text-2xl font-black tracking-tight text-white sm:text-4xl">Lotto Accumulator</h1>
+              <p className="mt-1 hidden text-sm text-white/80 sm:block">Combine predictions for one game and multiply the odds.</p>
+            </div>
+            {isAuthenticated && user && <WalletChip user={user}/>}
+          </div>
+
+          {/* A booking code, booked here or for a shop: its selections go on the slip */}
+          <LoadBookingCode
+            page="accumulator"
+            className="mb-4 sm:mb-5"
+            initialCode={search.code ? String(search.code) : undefined}
+            ready={!gamesLoading && !betTypesLoading && !!betTypes}
+            onLoad={loadBookedCode}
+            onInitialHandled={() => navigate({to: '/accumulator', search: (prev) => ({...prev, code: undefined}), replace: true})}
+          />
+
+          {linkedVoucher && accumulatorLegs.length === 0 && (
+            <div className="mb-4 flex items-start gap-3 rounded-2xl bg-white/95 p-3 shadow-lg ring-1 ring-white/50 sm:mb-5 sm:p-4">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FFF100] text-[#0A4B7F]">
+                <Gift className="h-5 w-5" aria-hidden/>
+              </span>
+              <div className="text-sm">
+                <p className="font-bold text-[#0A4B7F]">Your {naira(linkedVoucher.amount)} free accumulator ticket is ready</p>
+                <p className="text-slate-600">
+                  Pick a game, add at least 2 selections and keep the stake at {naira(linkedVoucher.amount)} or less.
+                  It is paid with your free ticket, not from your wallet.
+                </p>
+              </div>
+            </div>
           )}
-          <Separator className="my-6"/>
 
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+          {/* 1. The draw */}
+          <div className="mb-4 sm:mb-6">
+            <DrawPicker
+              heading={<StepLabel step={1} hint="Every selection is settled on this draw's result.">Choose a draw</StepLabel>}
+              games={sortedGames}
+              selectedGameId={selectedGame?.gameID}
+              onSelect={handleSelectedGame}
+              loading={gamesLoading}
+            />
+            {selectedGame && !gamesLoading && !isDrawAvailable(selectedGame) && (
+              <p role="status" className="mt-2 text-sm font-semibold text-white">
+                {selectedGame.gameName} is unavailable. Choose another draw to play.
+              </p>
+            )}
+          </div>
 
-            {/* LEFT: Markets */}
-            <div className="lg:col-span-2 space-y-6">
-              <div className="flex justify-between items-center">
-                <h2 className="text-2xl font-bold text-[#0A4B7F]">Accumulator Markets</h2>
-                <Badge variant="secondary" className="text-xs">Sports Mode</Badge>
+          <div className="grid grid-cols-1 items-start gap-4 sm:gap-6 lg:grid-cols-12">
+            {/* Left: markets */}
+            <div className="space-y-3 sm:space-y-4 lg:col-span-8">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <StepLabel step={2} hint="Every selection must win; their odds multiply.">Add your selections</StepLabel>
               </div>
 
-              {!selectedGame && (
-                <div className="p-8 text-center bg-white rounded-xl shadow-sm border border-gray-200">
-                  <p className="text-gray-500">Please select a game from the carousel above to view markets.</p>
+              {/* Market tabs */}
+              {selectedGame && groupedMarkets.length > 1 && (
+                <div className="sticky top-[4.75rem] z-20 -mx-4 px-4 sm:mx-0 sm:px-0">
+                  <div
+                    role="tablist"
+                    aria-label="Markets"
+                    className="no-scrollbar flex gap-1.5 overflow-x-auto rounded-2xl bg-[#0A4B7F]/95 p-1.5 shadow-lg ring-1 ring-white/15 sm:bg-[#0A4B7F]/85 sm:backdrop-blur-md"
+                  >
+                    {[{title: 'ALL', label: 'All markets', picks: accumulatorLegs.length}, ...groupedMarkets.map(g => ({title: g.title, label: g.title, picks: picksIn(g.title)}))].map((tab) => {
+                      const active = activeCategory === tab.title
+                      return (
+                        <button
+                          key={tab.title}
+                          type="button"
+                          role="tab"
+                          aria-selected={active}
+                          onClick={() => setActiveCategory(tab.title)}
+                          className={cn(
+                            "inline-flex shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-bold transition-all",
+                            active ? "bg-white text-[#0A4B7F] shadow" : "text-white/80 hover:bg-white/10 hover:text-white"
+                          )}
+                        >
+                          {tab.label}
+                          {tab.picks > 0 && (
+                            <span className={cn("flex min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-black tabular-nums", active ? "bg-[#0A4B7F] text-white" : "bg-[#FFF100] text-[#0A4B7F]")}>
+                              {tab.picks}
+                            </span>
+                          )}
+                        </button>
+                      )
+                    })}
+                  </div>
                 </div>
               )}
 
-              {selectedGame && groupedMarkets.map(group => (
-                <div key={group.title} className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-                  <div className="bg-[#0A4B7F] px-4 py-3 flex items-center justify-between">
-                    <h3 className="text-white font-semibold">{group.title}</h3>
-                    <Popover>
-                      <PopoverTrigger asChild>
-                        <button
-                          type="button"
-                          className="text-white/70 hover:text-white hover:bg-white/10 rounded-full p-1 transition-colors"
-                          aria-label={`Info about ${group.title}`}
-                        >
-                          <InfoIcon size={16}/>
-                        </button>
-                      </PopoverTrigger>
-                      <PopoverContent
-                        side="top"
-                        align="end"
-                        className="w-72 text-sm bg-white shadow-xl border border-gray-200 rounded-xl p-4"
-                      >
-                        <div className="space-y-2">
-                          <h4 className="font-bold text-[#0A4B7F] flex items-center gap-1.5">
-                            <InfoIcon size={14} className="text-[#0A4B7F]"/>
-                            {group.title}
-                          </h4>
-                          <p className="text-gray-600 leading-relaxed">
-                            {MARKET_DESCRIPTIONS[group.items[0]?.groupCode] || "Select options from this market to add them as legs to your accumulator bet."}
-                          </p>
-                        </div>
-                      </PopoverContent>
-                    </Popover>
-                  </div>
-                  <div className="p-4">
-                    <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
-                      {group.items.map(bt => {
-                        const isSelected = accumulatorLegs.some(l => l.betType.betTypeID === bt.betTypeID)
-                        const isDisabled = isBetDisabled(bt);
-                        return (
-                          <Button
-                            key={bt.betTypeID}
-                            disabled={isDisabled}
-                            variant={isSelected ? "primary" : "outline"} // Changed default back to primary
-                            className={cn(
-                              "h-auto py-2 px-3 text-xs sm:text-sm whitespace-normal text-center min-h-[3rem]",
-                              isSelected ? "bg-[#FFF100] text-[#0A4B7F] hover:bg-[#FFF100]/90 font-bold border-[#FFF100]" :
-                                "hover:bg-[#0A4B7F]/5 border-gray-200 text-gray-700",
-                              isDisabled && "opacity-50 cursor-not-allowed bg-gray-100 text-gray-400 hover:bg-gray-100 border-gray-100"
-                            )}
-                            onClick={() => toggleLeg(bt)}
-                          >
-                            <div className="flex flex-col items-center gap-1">
-                              <span>{bt.description || bt.code.replace(/_/g, " ")}</span>
-                              <span className="text-[10px] bg-gray-100 px-1.5 rounded-full text-gray-600 font-mono">
-                                    {bt.winFactor.toFixed(2)}
-                                  </span>
-                            </div>
-                          </Button>
-                        )
-                      })}
-                    </div>
-                  </div>
+              {!selectedGame && !gamesLoading && (
+                <div className="rounded-3xl bg-white p-8 text-center text-sm text-slate-500 shadow-xl">
+                  Choose a draw above to see the markets.
                 </div>
-              ))}
+              )}
+
+              {selectedGame && betTypesLoading && (
+                <div className="space-y-4">
+                  {Array.from({length: 3}).map((_, i) => (
+                    <div key={i} className="h-40 w-full animate-pulse rounded-3xl bg-white/25"/>
+                  ))}
+                </div>
+              )}
+
+              {/* Wide markets take the full width; small ones sit two to a row on wide screens */}
+              {selectedGame && visibleGroups.length > 0 && (
+              <div className="grid grid-cols-1 gap-3 sm:gap-4 xl:grid-flow-row-dense xl:grid-cols-2">
+              {visibleGroups.map((group, groupIndex) => {
+                const picks = picksIn(group.title)
+                const fullWidth = visibleGroups.length === 1 || group.rows.some(row => row.choices.length > 5)
+                const showInfo = infoOpen === group.title
+                const infoId = `market-info-${groupIndex}`
+                return (
+                  <section
+                    key={group.title}
+                    aria-label={group.title}
+                    className={cn("rounded-3xl bg-white p-3 shadow-xl shadow-[#0A4B7F]/15 ring-1 ring-white/70 sm:p-5", fullWidth && "xl:col-span-2")}
+                  >
+                    <div className="mb-2.5 flex items-start justify-between gap-3 sm:mb-3">
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1">
+                          <h3 className="font-montserrat text-[15px] font-extrabold text-[#0A4B7F] sm:text-base">{group.title}</h3>
+                          {/* Phones keep the explanation behind this button; wider screens always show it */}
+                          <button
+                            type="button"
+                            onClick={() => setInfoOpen(showInfo ? null : group.title)}
+                            aria-expanded={showInfo}
+                            aria-controls={infoId}
+                            aria-label={`How ${group.title} works`}
+                            className={cn("flex size-6 cursor-pointer items-center justify-center rounded-full transition sm:hidden", showInfo ? "bg-[#0185B6] text-white" : "text-[#0185B6] hover:bg-[#0185B6]/10")}
+                          >
+                            <Info className="size-3.5" aria-hidden/>
+                          </button>
+                        </div>
+                        <p id={infoId} className={cn("mt-0.5 text-xs leading-relaxed text-slate-500", showInfo ? "block" : "hidden sm:block")}>
+                          {MARKET_DESCRIPTIONS[group.groupCode] || "Pick from this market to add it to your accumulator."}
+                        </p>
+                      </div>
+                      {picks > 0 && (
+                        <span className="shrink-0 rounded-full bg-[#FFF100] px-2.5 py-1 text-[11px] font-black text-[#0A4B7F]">
+                          {picks} on slip
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="space-y-2.5 sm:space-y-3">
+                      {group.rows.map(row => (
+                        <div key={row.key}>
+                          {row.heading && (
+                            <p className="mb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 sm:mb-1.5 sm:text-[11px]">{row.heading}</p>
+                          )}
+                          {/* On phones a row of up to 8 short choices (10 … 80) sits on one line */}
+                          <div
+                            style={row.compact && row.choices.length <= 8 ? {'--n': row.choices.length} as CSSProperties : undefined}
+                            className={cn("grid gap-1.5 sm:gap-2", row.compact
+                              ? row.choices.length <= 8
+                                ? "grid-cols-[repeat(var(--n),minmax(0,1fr))] sm:grid-cols-[repeat(auto-fill,minmax(4.25rem,1fr))]"
+                                : "grid-cols-[repeat(auto-fill,minmax(3.25rem,1fr))] sm:grid-cols-[repeat(auto-fill,minmax(4.25rem,1fr))]"
+                              : "grid-cols-[repeat(auto-fit,minmax(8rem,1fr))]")}>
+                            {row.choices.map(({betType: bt, label, fullLabel}) => {
+                              const isSelected = accumulatorLegs.some(l => l.betType.betTypeID === bt.betTypeID)
+                              const limit = limitFor(bt)
+                              const odds = bt.winFactor.toFixed(2)
+                              return (
+                                <button
+                                  key={bt.betTypeID}
+                                  type="button"
+                                  aria-pressed={isSelected}
+                                  aria-disabled={!!limit || undefined}
+                                  aria-label={`${fullLabel}, odds ${odds}${limit ? ', limit reached' : ''}`}
+                                  title={limit ? `${fullLabel}: limit reached for this market` : fullLabel}
+                                  onClick={() => toggleLeg(bt, row)}
+                                  className={cn(
+                                    "relative flex min-h-[3rem] min-w-0 cursor-pointer flex-col items-center justify-center gap-0.5 rounded-xl border px-0.5 py-1.5 text-center transition-all sm:min-h-[3.5rem] sm:gap-1 sm:rounded-2xl sm:px-2 sm:py-2",
+                                    !row.compact && "px-2",
+                                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#0185B6] focus-visible:ring-offset-2",
+                                    isSelected
+                                      ? "border-[#0A4B7F] bg-[#0A4B7F] text-white shadow-md shadow-[#0A4B7F]/30"
+                                      : limit
+                                        ? "cursor-not-allowed border-dashed border-slate-200 bg-slate-50 text-slate-400"
+                                        : "border-slate-200 bg-white text-slate-700 hover:-translate-y-0.5 hover:border-[#0185B6]/60 hover:bg-[#0185B6]/5 hover:shadow-sm"
+                                  )}
+                                >
+                                  {isSelected && (
+                                    <span aria-hidden className="absolute -right-1 -top-1 flex size-4 items-center justify-center rounded-full bg-[#FFF100] text-[#0A4B7F] ring-2 ring-white">
+                                      <Check className="size-2.5" strokeWidth={4}/>
+                                    </span>
+                                  )}
+                                  <span className={cn("font-semibold leading-tight", row.compact ? "font-montserrat text-[13px] font-extrabold sm:text-sm" : "text-xs sm:text-[13px]")}>
+                                    {label}
+                                  </span>
+                                  <span className={cn(
+                                    "inline-flex items-center gap-0.5 rounded-full text-[10px] font-black tabular-nums sm:px-2 sm:text-[11px]",
+                                    row.compact ? "px-1" : "px-2",
+                                    isSelected ? "bg-[#FFF100] text-[#0A4B7F]" : limit ? "bg-transparent" : "bg-[#0185B6]/10 text-[#0185B6]"
+                                  )}>
+                                    {/* No room for the lock on the narrow phone tiles; the dashed tile says it there */}
+                                    {limit && <Lock className={cn("size-2.5", row.compact && "max-sm:hidden")} aria-hidden/>}
+                                    {odds}
+                                  </span>
+                                </button>
+                              )
+                            })}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </section>
+                )
+              })}
+              </div>
+              )}
             </div>
 
-            {/* RIGHT: Slip */}
-            <div className="lg:col-span-1">
-              <div className="sticky top-4">
-                <div className="bg-white rounded-xl shadow-lg border border-[#0A4B7F]/20 overflow-hidden">
-                  <div className="bg-[#0A4B7F] text-white p-4 flex flex-col gap-2">
-                    <div className="flex justify-between items-center">
-                            <span className="font-bold flex items-center gap-2">
-                                <ShoppingBasketIcon size={18}/>
-                                Accumulator Slip
-                            </span>
-                      <Badge variant="secondary" className="bg-[#FFF100] text-[#0A4B7F] hover:bg-[#FFF100]">
-                        {accumulatorLegs.length} Legs
-                      </Badge>
-                    </div>
-                    {accumulatorLegs.length > 0 && (
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => {
-                          setAccumulatorLegs([])
-                          setStakeAmount(100)
-                          toast.success("All selections cleared!")
-                        }}
-                        className="text-white/80 hover:text-white hover:bg-white/20 h-7 text-xs font-semibold flex items-center gap-1"
-                      >
-                        <Trash2Icon size={12}/> Clear All
-                      </Button>
-                    )}
-                    {selectedGame && (
-                      <div className="text-xs bg-[#093e6b] p-2 rounded text-white/90 flex justify-between items-center">
-                        <span>Game:</span>
-                        <span className="font-semibold text-white">{selectedGame.gameName}</span>
-                      </div>
-                    )}
+            {/* Right: the slip. On phones it is a sheet opened from the bar at the bottom. */}
+            <SlipSheet
+              id="accumulatorSlipSection"
+              title="Accumulator slip"
+              open={slipOpen}
+              onClose={() => setSlipOpen(false)}
+              className="lg:sticky lg:top-24 lg:col-span-4 lg:-mx-2 lg:max-h-[calc(100vh-7rem)] lg:overflow-y-auto lg:px-2 lg:pb-4 lg:[scrollbar-width:thin]"
+            >
+              <div className="overflow-hidden rounded-3xl bg-white shadow-[0_24px_50px_-24px_rgba(10,75,127,0.7)] ring-1 ring-slate-200/70">
+                <div className="relative flex items-center justify-between gap-3 overflow-hidden bg-gradient-to-br from-[#0A4B7F] to-[#0185B6] px-4 py-3.5 text-white">
+                  <span aria-hidden className="pointer-events-none absolute -right-6 -top-10 size-28 rounded-full bg-white/10"/>
+                  <div className="relative min-w-0">
+                    <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-cyan-200">Accumulator slip</p>
+                    <h3 className="truncate font-montserrat text-base font-extrabold">{selectedGame?.gameName || 'Choose a draw'}</h3>
                   </div>
+                  <span className="relative shrink-0 rounded-full bg-[#FFF100] px-3 py-1 text-xs font-black text-[#0A4B7F] tabular-nums">
+                    {accumulatorLegs.length} {accumulatorLegs.length === 1 ? 'Leg' : 'Legs'}
+                  </span>
+                </div>
 
-                  <div className="p-4 space-y-4 max-h-[60vh] overflow-y-auto">
-                    {/* Machine/Normal Toggle */}
-                    {selectedGame?.allowMachineNumberBet && (
-                      <div className="flex bg-gray-100 p-1 rounded-xl mb-4">
+                <div className="space-y-3 p-4">
+                  {/* Normal / Machine */}
+                  {selectedGame?.allowMachineNumberBet && (
+                    <div className="space-y-1.5">
+                      <div className="grid grid-cols-2 gap-1 rounded-2xl bg-slate-100 p-1">
                         <button
                           type="button"
-                          className={`flex-1 py-2 text-sm font-bold rounded-lg transition-all ${winningType === 1 ? 'bg-white text-[#0A4B7F] shadow' : 'text-gray-500 hover:text-gray-700'}`}
-                          onClick={(e) => { e.preventDefault(); setWinningType(1); }}
+                          aria-pressed={winningType === 1}
+                          className={cn('cursor-pointer rounded-xl py-2 text-xs font-bold transition-all sm:text-[13px]', winningType === 1 ? 'bg-white text-[#0A4B7F] shadow' : 'text-slate-500 hover:text-slate-700')}
+                          onClick={(e) => { e.preventDefault(); setWinningType(1) }}
                         >
                           Normal Bet
                         </button>
                         <button
                           type="button"
-                          className={`flex-1 py-2 text-sm font-bold rounded-lg transition-all ${winningType === 2 ? 'bg-gradient-to-r from-purple-500 to-indigo-500 text-white shadow' : 'text-gray-500 hover:text-gray-700'}`}
-                          onClick={(e) => { e.preventDefault(); setWinningType(2); }}
+                          aria-pressed={winningType === 2}
+                          className={cn('cursor-pointer rounded-xl py-2 text-xs font-bold transition-all sm:text-[13px]', winningType === 2 ? 'bg-gradient-to-r from-violet-600 to-indigo-600 text-white shadow' : 'text-slate-500 hover:text-slate-700')}
+                          onClick={(e) => { e.preventDefault(); setWinningType(2) }}
                         >
                           Machine Bet
                         </button>
                       </div>
-                    )}
+                      <p className="px-1 text-[11px] text-slate-500">
+                        {winningType === 2 ? 'Settled on the 5 machine numbers.' : 'Settled on the 5 winning numbers.'}
+                      </p>
+                    </div>
+                  )}
 
-                    {accumulatorLegs.length === 0 ? (
-                      <div className="text-center py-8 text-gray-400 text-sm">
-                        <p>No bets selected.</p>
-                        <p>Click markets to add legs.</p>
-                      </div>
-                    ) : (
-                      <div className="space-y-2">
-                        {accumulatorLegs.map((leg, i) => (
-                          <div key={i}
-                               className="flex justify-between items-center p-2 bg-gray-50 rounded border border-gray-100">
-                            <div>
-                              <p className="font-medium text-sm text-[#0A4B7F]">{leg.selectionName}</p>
-                              <p className="text-xs text-muted-foreground">{leg.betType.code}</p>
-                            </div>
-                            <div className="flex items-center gap-3">
-                              <Badge variant="outline" className="bg-white">{leg.betType.winFactor.toFixed(2)}</Badge>
-                              <button onClick={() => toggleLeg(leg.betType)}
-                                      className="text-red-400 hover:text-red-600">
-                                <Trash2Icon size={14}/>
-                              </button>
-                            </div>
+                  {accumulatorLegs.length === 0 ? (
+                    <div className="flex flex-col items-center gap-2 px-4 py-8 text-center">
+                      <span className="flex size-12 items-center justify-center rounded-2xl bg-[#0185B6]/10 text-[#0185B6]">
+                        <Layers className="size-6" aria-hidden/>
+                      </span>
+                      <p className="font-montserrat text-sm font-extrabold text-[#0A4B7F]">Your slip is empty</p>
+                      <p className="max-w-[16rem] text-xs text-slate-500">Tap at least 2 selections from the markets. Every one must win, and their odds multiply.</p>
+                    </div>
+                  ) : (
+                    <ul className="space-y-2">
+                      {accumulatorLegs.map((leg) => (
+                        <li key={leg.betType.betTypeID} className="flex items-center gap-3 rounded-2xl bg-slate-50 px-3 py-2.5 ring-1 ring-slate-100">
+                          <div className="min-w-0 flex-1">
+                            <p className="truncate text-[11px] font-semibold text-slate-400">{leg.betType.napDescription}</p>
+                            <p className="truncate text-sm font-bold text-[#0A4B7F]">{leg.selectionName}</p>
                           </div>
-                        ))}
-                      </div>
-                    )}
+                          <span className="rounded-full bg-white px-2 py-0.5 text-xs font-black text-[#0185B6] ring-1 ring-slate-200 tabular-nums">
+                            {leg.betType.winFactor.toFixed(2)}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => toggleLeg(leg.betType)}
+                            aria-label={`Remove ${leg.selectionName}`}
+                            className="flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-full text-slate-400 transition hover:bg-red-50 hover:text-red-600"
+                          >
+                            <X className="size-4"/>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+
+                  {accumulatorLegs.length > 0 && (
+                    <button type="button" onClick={clearSlip} className="w-full cursor-pointer text-center text-xs font-bold text-slate-400 transition hover:text-red-600">
+                      Clear All
+                    </button>
+                  )}
+                </div>
+
+                <div className="space-y-4 border-t-2 border-dashed border-slate-200 bg-slate-50/70 p-4">
+                  <div className="flex items-end justify-between">
+                    <span className="text-sm font-bold text-slate-600">Total odds</span>
+                    <span className="font-montserrat text-2xl font-black text-[#0A4B7F] tabular-nums">{totalOdds.toFixed(2)}×</span>
                   </div>
 
-                  <Separator/>
-
-                  <div className="p-4 bg-gray-50 space-y-4">
-                    <div className="flex justify-between items-center text-sm">
-                      <span className="text-gray-600">Total Odds:</span>
-                      <span className="font-bold text-lg text-[#0A4B7F]">{totalOdds.toFixed(2)}</span>
+                  <div className="space-y-2">
+                    <label htmlFor="acc-stake" className="text-xs font-bold text-slate-600">Stake</label>
+                    <div className="grid grid-cols-5 gap-1.5">
+                      {QUICK_STAKES.map((val) => (
+                        <button
+                          key={val}
+                          type="button"
+                          onClick={() => setStakeAmount(voucher ? Math.min(val, voucher.amount) : val)}
+                          className={cn(
+                            "cursor-pointer rounded-xl py-2 text-[11px] font-bold tabular-nums ring-1 transition-all sm:text-xs",
+                            stakeAmount === val
+                              ? "bg-[#0A4B7F] text-white ring-[#0A4B7F] shadow-sm"
+                              : "bg-white text-slate-700 ring-slate-200 hover:bg-slate-50 hover:ring-slate-300"
+                          )}
+                        >
+                          ₦{val.toLocaleString()}
+                        </button>
+                      ))}
                     </div>
-
-                    <div className="space-y-2">
-                      <label className="text-xs font-medium text-gray-500">Stake Amount (NGN)</label>
+                    <div className="relative">
+                      <span aria-hidden className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-lg font-bold text-slate-400">₦</span>
                       <input
+                        id="acc-stake"
                         type="number"
                         inputMode="numeric"
                         pattern="[0-9]*"
-                        value={stakeAmount}
+                        placeholder="Enter amount"
+                        value={stakeAmount === 0 ? '' : stakeAmount}
                         onChange={(e) => {
                           const value = Number(e.target.value)
                           // Prevent negative values
-                          if (value < 0) {
-                            setStakeAmount(0)
-                          } else {
-                            setStakeAmount(value)
-                          }
+                          setStakeAmount(value < 0 || Number.isNaN(value) ? 0 : value)
                         }}
                         className={cn(
-                          "w-full p-2 border rounded focus:ring-1 outline-none font-bold",
-                          (stakeAmount < MIN_STAKE)
-                            ? "border-red-500 text-red-600 focus:border-red-500 focus:ring-red-500"
-                            : "border-gray-300 text-[#0A4B7F] focus:border-[#0A4B7F] focus:ring-[#0A4B7F]"
+                          "h-12 w-full rounded-xl border-2 bg-white pl-9 pr-4 text-center font-montserrat text-lg font-extrabold tabular-nums outline-none transition focus:ring-4 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none",
+                          stakeAmount < MIN_STAKE
+                            ? "border-red-400 text-red-600 focus:ring-red-100"
+                            : "border-slate-200 text-[#0A4B7F] focus:border-[#0185B6] focus:ring-[#0185B6]/15"
                         )}
                         min={0}
                       />
-                      {(stakeAmount < MIN_STAKE) && (
-                        <p className="text-xs text-red-500">
-                          Minimum stake is NGN {MIN_STAKE}
-                        </p>
-                      )}
                     </div>
+                    <p className={cn("text-center text-[11px] tabular-nums", stakeAmount < MIN_STAKE ? "font-semibold text-red-600" : "text-slate-400")}>
+                      Minimum stake ₦{MIN_STAKE}
+                    </p>
+                  </div>
 
-                    <div className="flex justify-between items-center p-3 bg-teal-50 rounded border border-teal-100">
-                      <span className="text-sm text-teal-700">Potential Win:</span>
-                      <span
-                        className={cn("font-bold text-lg", potentialWin > MAX_POTENTIAL_WIN ? "text-red-600" : "text-teal-700")}>
-                                NGN {potentialWin.toLocaleString(undefined, {
-                        minimumFractionDigits: 2,
-                        maximumFractionDigits: 2
-                      })}
-                            </span>
+                  <div className={cn("flex items-end justify-between rounded-2xl p-3 ring-1", overMax ? "bg-red-50 ring-red-100" : "bg-emerald-50 ring-emerald-100")}>
+                    <span className={cn("text-xs font-bold", overMax ? "text-red-700" : "text-emerald-700")}>Potential winning</span>
+                    <span className={cn("font-montserrat text-xl font-black tabular-nums", overMax ? "text-red-600" : "text-emerald-600")}>
+                      {formatCurrency(potentialWin)}
+                    </span>
+                  </div>
+
+                  {/* Pay with a free ticket */}
+                  <VoucherPicker vouchers={vouchers} selectedId={voucherId} onSelect={chooseVoucher} check={voucherCheck}/>
+                  {voucher && (
+                    <div className="flex items-center justify-between text-sm">
+                      <span className="font-semibold text-slate-600">From your wallet</span>
+                      <span className={cn("text-lg font-black", voucherCheck?.ok ? "text-emerald-600" : "text-red-600")}>
+                        {voucherCheck?.ok ? '₦0' : accumulatorLegs.length < 2 ? 'Add at least 2 selections' : 'Fix the ticket above'}
+                      </span>
                     </div>
+                  )}
 
-                    {potentialWin > MAX_POTENTIAL_WIN && (
-                      <p className="text-center text-xs text-red-500 bg-red-50 p-1 rounded">
-                        Maximum potential winning cannot exceed NGN {MAX_POTENTIAL_WIN.toLocaleString()}
-                      </p>
-                    )}
-
-                    <div className="flex flex-col gap-2">
-                      <Button
-                        className="w-full bg-[#0A4B7F] hover:bg-[#093e6b] text-white py-6 text-lg rounded-xl shadow-lg shadow-[#0A4B7F]/20"
-                        disabled={
-                          accumulatorLegs.length < 2 ||
-                          !selectedGame ||
-                          loading ||
-                          bookingLoading ||
-                          stakeAmount < MIN_STAKE ||
-                          potentialWin > MAX_POTENTIAL_WIN
-                        }
-                        onClick={handlePlaceBet}
-                      >
-                        {loading ? "Processing..." : "PLACE BET"}
-                      </Button>
-                      <Button
-                        className="w-full bg-[#FFF100] hover:bg-[#FFE600] text-[#0A4B7F] py-6 text-lg rounded-xl shadow-lg font-bold"
-                        disabled={
-                          accumulatorLegs.length < 2 ||
-                          !selectedGame ||
-                          loading ||
-                          bookingLoading ||
-                          stakeAmount < MIN_STAKE ||
-                          potentialWin > MAX_POTENTIAL_WIN
-                        }
-                        onClick={handleBookBet}
-                      >
-                        {bookingLoading ? "Booking..." : "Book A Bet"}
-                      </Button>
-                    </div>
-
-                    {accumulatorLegs.length === 1 && (
-                      <p className="text-center text-xs text-red-500 bg-red-50 p-1 rounded">
-                        Accumulators require at least 2 selections.
+                  <div className="space-y-2">
+                    <Button
+                      type="button"
+                      className="h-12 w-full cursor-pointer rounded-xl bg-[#FFF100] text-base font-black text-[#0A4B7F] shadow-lg shadow-[#FFF100]/30 transition-all hover:bg-[#ffe84a] disabled:opacity-50"
+                      disabled={cannotBook || (!!voucher && !voucherCheck?.ok)}
+                      onClick={handlePlaceBet}
+                    >
+                      {loading ? "Processing..." : voucher ? "Place Bet with Free Ticket" : "Place Bet"}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="h-11 w-full cursor-pointer rounded-xl border-2 border-[#0A4B7F]/15 bg-white text-sm font-bold text-[#0A4B7F] hover:bg-[#0185B6]/5 disabled:opacity-50"
+                      disabled={cannotBook}
+                      onClick={handleBookBet}
+                    >
+                      {bookingLoading ? "Booking..." : "Book A Bet"}
+                    </Button>
+                    <p className={cn("flex items-start justify-center gap-1.5 text-center text-xs font-semibold", blocker ? "text-amber-700" : "text-emerald-700")}>
+                      {blocker ? <CircleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden/> : <CheckCircle2 className="mt-0.5 size-3.5 shrink-0" aria-hidden/>}
+                      {blocker ?? `Ready: ${accumulatorLegs.length} selections at ${totalOdds.toFixed(2)}×`}
+                    </p>
+                    {!isAuthenticated && (
+                      <p className="text-center text-[11px] text-slate-500">
+                        <Link to="/auth/login" search={{redirect: '/accumulator'}} className="font-bold text-[#0185B6] hover:underline">Sign in</Link> to place your ticket, or book it and pay at any MaxiLotto shop.
                       </p>
                     )}
                   </div>
                 </div>
               </div>
-            </div>
-
+            </SlipSheet>
           </div>
-          {bookedTicketId && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in">
-              <div className="bg-white rounded-3xl p-6 md:p-8 max-w-md w-full shadow-2xl border border-gray-100 text-center animate-in zoom-in-95 duration-200">
-                <div className="w-20 h-20 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-6">
-                  <span className="text-4xl">🎟️</span>
+          <BookedTicketDialog ticketId={bookedTicketId} onClose={() => setBookedTicketId(null)} />
+
+          {/* Phone bar: the slip at a glance, and the ticket can be placed from here once it is ready */}
+          {accumulatorLegs.length > 0 && !(slipOpen && !wide) && (
+            <div className="fixed bottom-[4.5rem] left-3 right-3 z-30 md:bottom-4 md:left-1/2 md:right-auto md:w-full md:max-w-xl md:-translate-x-1/2 lg:hidden">
+              <div className="flex items-center justify-between gap-2 rounded-2xl bg-[#0A4B7F] py-2.5 pl-4 pr-2.5 text-white shadow-2xl ring-1 ring-white/20">
+                <div className="min-w-0">
+                  <p className="truncate text-[11px] font-semibold text-cyan-200 tabular-nums">
+                    {accumulatorLegs.length} {accumulatorLegs.length === 1 ? 'leg' : 'legs'} · {totalOdds.toFixed(2)}× · {voucher ? 'free ticket' : `₦${stakeAmount.toLocaleString()}`}
+                  </p>
+                  <p className={cn("truncate text-sm font-black tabular-nums", canPlace ? "text-[#FFF100]" : "text-white")}>
+                    {barNote}
+                  </p>
                 </div>
-                <h3 className="text-2xl font-bold text-[#0A4B7F] mb-2">Ticket Booked Successfully!</h3>
-                <p className="text-gray-600 mb-6 text-sm">
-                  Your booking ID is:
-                </p>
-                <div className="bg-gradient-to-r from-[#0185B6]/10 to-[#01B1A8]/10 border-2 border-dashed border-[#0185B6] rounded-2xl p-4 mb-6">
-                  <span className="text-3xl font-extrabold tracking-widest text-[#0A4B7F] select-all">
-                    {bookedTicketId}
-                  </span>
+                <div className="flex shrink-0 items-center gap-1.5">
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={() => setSlipOpen(true)}
+                    className={cn(
+                      "rounded-full px-3.5 text-xs font-black",
+                      canPlace
+                        ? "bg-white/10 text-white ring-1 ring-white/30 hover:bg-white/20"
+                        : "bg-[#FFF100] text-[#0A4B7F] hover:bg-[#ffe84a]"
+                    )}
+                  >
+                    {canPlace ? 'Slip' : 'Review Slip'}
+                  </Button>
+                  {canPlace && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      onClick={handlePlaceBet}
+                      disabled={loading || bookingLoading}
+                      className="rounded-full bg-[#FFF100] px-4 text-xs font-black text-[#0A4B7F] hover:bg-[#ffe84a] disabled:opacity-60"
+                    >
+                      {loading ? 'Placing...' : 'Place Bet'}
+                    </Button>
+                  )}
                 </div>
-                <p className="text-gray-700 font-medium mb-8 text-sm leading-relaxed">
-                  Proceed to any <strong>MaxiLotto Shop</strong> near you to place your bet.
-                </p>
-                <Button
-                  type="button"
-                  onClick={() => setBookedTicketId(null)}
-                  className="w-full bg-gradient-to-r from-[#0185B6] to-[#01B1A8] text-white rounded-xl py-4 font-bold hover:opacity-90 shadow-md transition-all"
-                >
-                  Done
-                </Button>
               </div>
             </div>
           )}
         </div>
       </section>
-      <section className="pb-12 sm:pb-16">
+      <section className="bg-slate-50 py-12 sm:py-16">
         <div className="container mx-auto px-4 max-w-4xl">
           <ContentSections sections={ACCUMULATOR_SECTIONS} />
         </div>

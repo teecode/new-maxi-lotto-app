@@ -78,6 +78,10 @@ export interface GameTicket {
 	expiry: string | null;
 	playedBy: string;
 	voucherId: number;
+	sureballRoundNumber?: number | null;
+	sureballRoundCode?: string | null;
+	sureballJackpotCode?: string | null;
+	sureballJackpotWonAmount?: number | null;
 }
 
 export interface BetSlip {
@@ -144,7 +148,7 @@ export interface WinnerTicket {
 	};
 	stakeAmount: number;
 	wonAmount: number;
-	winPercentage: number;
+	winPercentage: number | null;
 	ticketId: number;
 	rank?: string;
 }

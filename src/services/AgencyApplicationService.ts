@@ -1,5 +1,16 @@
 import apiClient from '@/utils/apiClient';
 
+export interface AgencyLocation {
+  id: number;
+  name: string;
+  areas: { id: number; name: string }[];
+}
+
+export async function fetchAgencyLocations(state: string): Promise<AgencyLocation[]> {
+  const res = await apiClient.get<AgencyLocation[]>('v1/AgencyApplication/locations', { params: { state } });
+  return res.data;
+}
+
 export interface AgencyApplicationRequest {
   // Section 1 – Personal Details
   fullName: string;
@@ -25,6 +36,8 @@ export interface AgencyApplicationRequest {
   shopBusinessAddress: string;
   lga: string;
   state: string; // state code e.g. "DT"
+  branchId: number;
+  areaId: number;
   preferredSalesTerritory: string;
   yearsOfExperience: number;
 

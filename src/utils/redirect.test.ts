@@ -12,6 +12,8 @@ describe("normalizeRedirectTarget", () => {
 
   it("refuses to redirect to another site", () => {
     expect(normalizeRedirectTarget("https://evil.example/play", "/play")).toBe("/play");
+    expect(normalizeRedirectTarget("//evil.example/play", "/play")).toBe("/play");
+    expect(normalizeRedirectTarget("/\\evil.example/play", "/play")).toBe("/play");
   });
 
   it("keeps existing relative paths unchanged", () => {

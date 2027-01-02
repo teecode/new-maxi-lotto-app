@@ -40,7 +40,7 @@ export const fetchDailyGames = async (): Promise<Game[]> => {
 	try {
 		// v1 / dailygame / get;
 		const response = await apiClient.get<Game[]>('v1/draw/get');
-		return response.data;
+		return response.status === 204 ? [] : response.data;
 	} catch (error: any) {
 		if (error.response && error.response.data) {
 			throw new Error(
@@ -77,7 +77,9 @@ export const placeBet = async (
 		dailyGameId: number;
         ticketType?: number; // Added ticketType
 	},
-	betSlips: any
+	betSlips: any,
+	/** A free-ticket voucher to pay with instead of the wallet */
+	voucherId?: string | number | null
 ) => {
 	try {
 		// v1 / dailygame / get;
@@ -86,7 +88,7 @@ export const placeBet = async (
 			betslips: betSlips,
 			requestId: generateUUID(), // generate a random string for requestId,
 			regMethod: 1,
-			vouchersEarnedId: 0,
+			vouchersEarnedId: Number(voucherId) || 0,
 		});
 		return response.data;
 	} catch (error: any) {

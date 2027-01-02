@@ -32,6 +32,7 @@ export interface DepositResponse {
 	isReversal: boolean;
 	transactionRefrence: string;
 	paymentUrl: string | null;
+	accessCode?: string | null;
 	ussdCode: string | null;
 	service: number;
 	provider: number;

@@ -2,16 +2,24 @@ import { toast } from "sonner"
 import { placeBet, bookBet } from "@/services/GameService"
 import { useState } from "react"
 import type { MinimalUser } from "@/types/user"
-import type { BetList } from "@/types/game"
+import type { BetList, Game } from "@/types/game"
+import { isDrawAvailable } from "@/lib/draw-availability"
 import { useQueryClient } from "@tanstack/react-query"
+import { CLOSING_BOOKINGS_KEY, LIVE_BOOKINGS_KEY, MY_BOOKINGS_KEY } from "@/hooks/useBookings"
 
 interface PlaceBetProps {
   user?: MinimalUser | null
   betsList: BetList[]
-  selectedGame: { gameID: number } | null
+  selectedGame: Game | null
   resetAllGames: () => void
   syncUser: () => Promise<void>
   ticketType?: number // Added
+  /** Pay with this free-ticket voucher instead of the wallet */
+  voucherId?: string | null
+  /** After a ticket was paid with the voucher */
+  onVoucherUsed?: () => void
+  /** Called right after a ticket is successfully placed (with picked balls prior to reset) */
+  onBetSuccess?: (info: { balls: number[]; gameName?: string; endDateTime?: string }) => void
 }
 
 export const usePlaceBet = ({
@@ -20,7 +28,10 @@ export const usePlaceBet = ({
   selectedGame,
   resetAllGames,
   syncUser,
-  ticketType // Added
+  ticketType, // Added
+  voucherId,
+  onVoucherUsed,
+  onBetSuccess
 }: PlaceBetProps) => {
 
   const [loading, setLoading] = useState(false)
@@ -31,6 +42,11 @@ export const usePlaceBet = ({
 
   const handlePlaceBet = async () => {
     // ... (Checks 1 & 2 remain the same) ...
+
+    if (!selectedGame || !isDrawAvailable(selectedGame)) {
+      toast.error("This draw is unavailable. Please choose another draw.")
+      return
+    }
 
     if (!betsList.length) {
       toast.error("No game played")
@@ -102,12 +118,13 @@ export const usePlaceBet = ({
       })
 
       // ✅ 5. Send to backend
-      const response = await placeBet(payload, betSlips)
+      const response = await placeBet(payload, betSlips, voucherId)
 
       // ... (Error handling and state management remain the same) ...
       if (response) {
         await queryClient.invalidateQueries({ queryKey: ['userProfile'] });
-        toast.success("Bet placed successfully!")
+        toast.success(voucherId ? "Bet placed with your free ticket! Good luck." : "Bet placed successfully!")
+        if (voucherId) onVoucherUsed?.()
 
         const dateKey = `dailyStake_${new Date().toISOString().split('T')[0]}`
         const localStake = Number(localStorage.getItem(dateKey)) || 0
@@ -118,15 +135,27 @@ export const usePlaceBet = ({
           ? (betsList[0]?.stake || 0) 
           : betsList.reduce((sum, bet) => sum + bet.stake, 0)
           
-        const newTotal = localStake + ticketTotal
+        // A free ticket is not the customer's own money, so it does not count towards the daily reminder
+        const newTotal = localStake + (voucherId ? 0 : ticketTotal)
         localStorage.setItem(dateKey, String(newTotal))
 
         if (ticketType === 2 && newTotal >= 100000) {
           toast.info(`Friendly Reminder: You have staked a total of ₦${newTotal.toLocaleString()} today. Please gamble safely.`, { duration: 5000 });
         }
 
+        const submittedBalls = Array.from(
+          new Set(
+            betsList.flatMap((b) => [...(b.selectedBalls || []), ...(b.bankerBalls || []), ...(b.againstBalls || [])])
+          )
+        ).filter((n) => Number.isInteger(n) && n >= 1 && n <= 90)
+
         resetAllGames()
         await syncUser()
+        onBetSuccess?.({
+          balls: submittedBalls,
+          gameName: selectedGame?.gameName,
+          endDateTime: selectedGame?.endDateTime,
+        })
       }
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
     } catch (error: any) {
@@ -137,6 +166,11 @@ export const usePlaceBet = ({
   }
 
   const handleBookBet = async () => {
+    if (!selectedGame || !isDrawAvailable(selectedGame)) {
+      toast.error("This draw is unavailable. Please choose another draw.")
+      return
+    }
+
     if (!betsList.length) {
       toast.error("No game played")
       return
@@ -185,6 +219,10 @@ export const usePlaceBet = ({
       if (response && response.ticketId) {
         setBookedTicketId(response.ticketId)
         toast.success(`Ticket Booked Successfully! ID: ${response.ticketId}`)
+        // The new code shows in the live ticker, the closing-soon feed and My Bets > Booked codes
+        queryClient.invalidateQueries({ queryKey: LIVE_BOOKINGS_KEY })
+        queryClient.invalidateQueries({ queryKey: CLOSING_BOOKINGS_KEY })
+        queryClient.invalidateQueries({ queryKey: MY_BOOKINGS_KEY })
         resetAllGames()
         if (user) {
           await syncUser()

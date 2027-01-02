@@ -1,11 +1,12 @@
 import {
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
 import { ScrollArea } from "@/components/ui/scroll-area"
-import Ball from "@/components/ball"
+import PickBall from "@/components/play/pick-ball"
 
 interface FavouriteBallDialogProps {
   open: boolean
@@ -22,38 +23,37 @@ export function FavouriteBallDialog({ open, setOpen, favoriteBalls, selectBall, 
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent className="sm:mx-auto max-w-[95%] sm:max-w-xl mx-auto bg-gradient-to-b from-[#01B1A8] to-[#0185B6] p-4 rounded">
-        <DialogHeader className="text-center">
-          <DialogTitle className="font-semibold text-white">Select Favourite Balls</DialogTitle>
+      <DialogContent className="sm:mx-auto max-w-[95%] sm:max-w-md mx-auto rounded-3xl bg-white p-5">
+        <DialogHeader className="text-left">
+          <DialogTitle className="font-montserrat font-extrabold text-[#0A4B7F]">Your favourite numbers</DialogTitle>
+          <DialogDescription className="text-xs text-slate-500">Tap a number to add it to your bet, or tap it again to take it off.</DialogDescription>
         </DialogHeader>
 
-        <div className="grid gap-4 py-4 text-sm">
-          {/* Ball grid */}
-          <ScrollArea className="h-[45vh] w-full ">
-            <div className="flex flex-wrap gap-4 rounded-2xl p-2">
-              {favoriteBalls.map((ball: number) => {
-                const isBanker = bankerBalls.includes(ball)
-                const isAgainst = againstBalls.includes(ball)
-                const isNormalSelected = normalBalls.includes(ball)
+        <ScrollArea className="max-h-[45vh] w-full">
+          <div className="grid grid-cols-5 justify-items-center gap-2.5 p-1 sm:grid-cols-6">
+            {favoriteBalls.map((ball: number) => {
+              const isAgainst = againstBalls.includes(ball)
+              const isMain = normalBalls.includes(ball) || bankerBalls.includes(ball)
 
-                return (<Ball
+              return (
+                <PickBall
                   key={ball}
                   value={ball}
-                  // A ball is "selected" if it's in any of the three lists
-                  isSelected={isBanker || isAgainst || isNormalSelected}
-                  // Apply different styling based on its role
-                  className={
-
-                    isBanker ? 'bg-[#FFF100] text-[#0A4B7F] border-2 border-red-500' :
-                      isAgainst ? 'bg-gray-400 text-white' : ''
-                  }
+                  state={isMain ? 'main' : isAgainst ? 'against' : 'idle'}
                   onClick={() => selectBall(ball)}
-                />)
-              })}
-            </div>
-          </ScrollArea>
-        </div>
+                />
+              )
+            })}
+          </div>
+        </ScrollArea>
 
+        <button
+          type="button"
+          onClick={() => setOpen(false)}
+          className="mt-1 w-full cursor-pointer rounded-xl bg-[#0A4B7F] py-2.5 text-sm font-bold text-white transition hover:bg-[#0185B6]"
+        >
+          Done
+        </button>
       </DialogContent>
     </Dialog>
   )

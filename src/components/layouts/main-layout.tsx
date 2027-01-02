@@ -8,6 +8,7 @@ const MainLayout = () => {
   const { pathname } = useLocation()
   const isPlayPage = pathname === '/play'
   const isAccumulatorPage = pathname === '/accumulator'
+  const isSureBallsPage = pathname === '/sure-balls'
 
   return (
     <div className="min-h-screen flex flex-col bg-[#f8fffe]">
@@ -16,7 +17,7 @@ const MainLayout = () => {
         <PageLoader />
         <Outlet /> {/* Child routes render here */}
       </main>
-      {!isPlayPage && !isAccumulatorPage && <WhatsAppButton />}
+      {!isPlayPage && !isAccumulatorPage && !isSureBallsPage && <WhatsAppButton />}
       <Footer />
     </div>
   )

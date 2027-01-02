@@ -9,6 +9,7 @@ import { useCallback, useRef, useState } from "react"
 import { toast } from "sonner"
 import Ball from "@/components/ball.tsx"
 import { TicketBall, TicketHitLegend } from "@/components/tickets/ticket-ball.tsx"
+import { extractSureballRoundNumber, isSureballTicket, SureballTicketView } from "@/components/tickets/SureballTicketView.tsx"
 import { drawnBalls, hitKind } from "@/lib/ticketHits"
 import type { GameTicket } from "@/types/game"
 import { formatCurrency } from "@/lib/utils"
@@ -32,6 +33,8 @@ export function TicketPreview({ open, setOpen, ticket }: TicketPreviewProps) {
   const [downloading, setDownloading] = useState(false);
 
   const isAccumulator = ticket.ticketType === 2;
+  const isSureBalls = isSureballTicket(ticket);
+  const sureballRoundNumber = isSureBalls ? extractSureballRoundNumber(ticket) : null;
   const totalOdds = isAccumulator
     ? ticket.betslips.reduce((acc, slip) => acc * (slip.betType.winFactor || 1), 1)
     : 0;
@@ -39,7 +42,7 @@ export function TicketPreview({ open, setOpen, ticket }: TicketPreviewProps) {
   const { data: gameResult } = useQuery({
     queryKey: ['gameResult', ticket.game.id],
     queryFn: () => fetchGameResultByDailyGameId(ticket.game.id),
-    enabled: ticket.status.name === 'Won' || ticket.status.name === 'Lost',
+    enabled: !isSureBalls && (ticket.status.name === 'Won' || ticket.status.name === 'Lost'),
   });
 
   // A picked number that came up is drawn as the result ball it matched, on the set(s) its bet is settled on
@@ -77,7 +80,9 @@ export function TicketPreview({ open, setOpen, ticket }: TicketPreviewProps) {
     const statusEmoji = ticket.status.name === 'Won' ? '🏆' : ticket.status.name === 'Lost' ? '❌' : '⏳';
     const shareText = [
       `${statusEmoji} MaxiLotto Ticket #${ticket.id}`,
-      `🎮 Game: ${ticket.game.name}`,
+      `🎮 Game: ${ticket.game.name}${isSureBalls && sureballRoundNumber ? ` (Round #${String(sureballRoundNumber).padStart(3, '0')})` : ''}`,
+      ...(isSureBalls && ticket.sureballRoundCode ? [`🔢 Round Code: ${ticket.sureballRoundCode}`] : []),
+      ...(isSureBalls && ticket.sureballJackpotCode ? [`🏆 Jackpot Code: ${ticket.sureballJackpotCode}`] : []),
       `💰 Stake: ${formatCurrency(ticket.amount)}`,
       ticket.status.name === 'Won'
         ? `🏆 Won: ${formatCurrency(ticket.wonAmount)}`
@@ -129,6 +134,10 @@ export function TicketPreview({ open, setOpen, ticket }: TicketPreviewProps) {
         <ScrollArea className="h-[85vh] w-full">
           <div ref={ticketCardRef}>
             <Card className="bg-white border-0 shadow-xl overflow-hidden rounded-2xl">
+              {isSureBalls ? (
+                <SureballTicketView ticket={ticket} compact />
+              ) : (
+              <>
               {/* Header */}
               <CardHeader className="p-0 border-b border-gray-100">
                 <div className="bg-[#0A4B7F] w-full p-4 sm:p-6 text-white text-center relative overflow-hidden">
@@ -261,12 +270,14 @@ export function TicketPreview({ open, setOpen, ticket }: TicketPreviewProps) {
                                 </span>
                                 <div className="flex flex-wrap gap-2">
                                   {betslip.bet1 && betslip.bet1.length > 0 ? (
-                                    betslip.bet1.map((ball) => (
-                                      isAccumulator && ball === 0 ?
-                                        <span className="text-sm font-medium text-[#0A4B7F]"> Standard - {betslip.betType.description} </span> :
-                                        <TicketBall key={ball} className="h-7 w-7 text-[10px] sm:h-8 sm:w-8 sm:text-xs font-bold" value={ball}
+                                    betslip.bet1.every((b) => b === 0) ? (
+                                      <span className="text-sm font-medium text-[#0A4B7F]"> Standard - {betslip.betType.description} </span>
+                                    ) : (
+                                      betslip.bet1.filter((b) => b > 0).map((ball, idx) => (
+                                        <TicketBall key={`${ball}-${idx}`} className="h-7 w-7 text-[10px] sm:h-8 sm:w-8 sm:text-xs font-bold" value={ball}
                                           hit={hitKind(betslip.winningType, ball, winningBalls, machineBalls)} />
-                                    ))
+                                      ))
+                                    )
                                   ) : (
                                     <span className="text-sm text-gray-400 italic">None</span>
                                   )}
@@ -285,15 +296,15 @@ export function TicketPreview({ open, setOpen, ticket }: TicketPreviewProps) {
                             </div>
                           </div>
 
-                          {/* Bet 2 / Against (Only if present) */}
-                          {betslip.bet2 && betslip.bet2.length > 0 && (
+                          {/* Bet 2 / Against (Only if non-zero balls present) */}
+                          {betslip.bet2 && betslip.bet2.some((b) => b > 0) && (
                             <div>
                               <span className="text-xs font-semibold text-gray-400 uppercase tracking-wide mb-1 block">
                                 Against
                               </span>
                               <div className="flex flex-wrap gap-2">
-                                {betslip.bet2.map((ball) => (
-                                  <TicketBall key={ball} className="h-7 w-7 text-[10px] sm:h-8 sm:w-8 sm:text-xs" missClassName="bg-red-50 text-red-600 border-red-100" value={ball}
+                                {betslip.bet2.filter((b) => b > 0).map((ball, idx) => (
+                                  <TicketBall key={`${ball}-${idx}`} className="h-7 w-7 text-[10px] sm:h-8 sm:w-8 sm:text-xs" missClassName="bg-red-50 text-red-600 border-red-100" value={ball}
                                     hit={hitKind(betslip.winningType, ball, winningBalls, machineBalls)} />
                                 ))}
                               </div>
@@ -306,6 +317,8 @@ export function TicketPreview({ open, setOpen, ticket }: TicketPreviewProps) {
                 </div>
 
               </CardContent>
+              </>
+              )}
 
               <CardFooter className="bg-gray-50 p-4 sm:p-6 flex flex-col gap-4 border-t border-gray-100">
                 <div className="flex justify-between gap-4 w-full">

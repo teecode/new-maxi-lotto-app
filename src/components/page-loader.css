@@ -1,0 +1,347 @@
+/* The wait screen shown while a page loads (page-loader.tsx): a draw machine in the site's colours.
+   Everything that moves animates transform or opacity only, so it stays smooth on phones. */
+
+/* ---------- top progress bar (every page change) ---------- */
+.pl-bar {
+	position: fixed;
+	top: 0;
+	left: 0;
+	right: 0;
+	height: 3px;
+	z-index: 100000;
+	pointer-events: none;
+	transform-origin: 0 50%;
+	background: linear-gradient(90deg, #0185b6, #01b1a8 55%, #fdbf03);
+	box-shadow: 0 0 10px rgba(1, 177, 168, 0.7), 0 0 2px rgba(253, 191, 3, 0.9);
+	transition: transform 0.2s ease-out;
+}
+.pl-bar[data-state='loading'] {
+	animation: pl-bar-grow 9s cubic-bezier(0.08, 0.8, 0.2, 1) both;
+}
+.pl-bar[data-state='done'] {
+	transform: scaleX(1);
+	animation: pl-fade-out 0.35s ease-in 0.15s both;
+}
+@keyframes pl-bar-grow {
+	from { transform: scaleX(0); }
+	to { transform: scaleX(0.92); }
+}
+
+/* ---------- the screen ---------- */
+.pl-screen {
+	position: fixed;
+	inset: 0;
+	z-index: 99999;
+	display: grid;
+	place-items: center;
+	padding: 24px 16px;
+	overflow: hidden;
+	color: #fff;
+	background:
+		radial-gradient(60% 48% at 50% 40%, rgba(1, 133, 182, 0.42), transparent 72%),
+		radial-gradient(38% 30% at 78% 84%, rgba(1, 177, 168, 0.2), transparent 70%),
+		radial-gradient(30% 26% at 18% 16%, rgba(253, 191, 3, 0.1), transparent 70%),
+		rgba(9, 21, 39, 0.88);
+	-webkit-backdrop-filter: blur(10px) saturate(125%);
+	backdrop-filter: blur(10px) saturate(125%);
+	animation: pl-fade-in 0.35s ease-out both;
+}
+.pl-screen[data-leaving] {
+	animation: pl-fade-out 0.35s ease-in both;
+}
+@keyframes pl-fade-in {
+	from { opacity: 0; }
+	to { opacity: 1; }
+}
+@keyframes pl-fade-out {
+	from { opacity: 1; }
+	to { opacity: 0; }
+}
+
+.pl-stage {
+	--g: clamp(150px, 46vw, 204px);
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	animation: pl-rise 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+@keyframes pl-rise {
+	from { transform: translateY(14px) scale(0.96); opacity: 0; }
+	to { transform: none; opacity: 1; }
+}
+
+/* twinkling specks in the background */
+.pl-speck {
+	position: absolute;
+	width: 4px;
+	height: 4px;
+	border-radius: 50%;
+	background: #fdbf03;
+	box-shadow: 0 0 8px 2px rgba(253, 191, 3, 0.55);
+	opacity: 0;
+	animation: pl-twinkle 3.2s ease-in-out infinite;
+}
+.pl-speck:nth-child(even) {
+	background: #5ce1f5;
+	box-shadow: 0 0 8px 2px rgba(92, 225, 245, 0.5);
+}
+@keyframes pl-twinkle {
+	0%, 100% { opacity: 0; transform: scale(0.4); }
+	50% { opacity: 0.9; transform: scale(1); }
+}
+
+/* ---------- the globe ---------- */
+.pl-globe {
+	position: relative;
+	width: var(--g);
+	height: var(--g);
+	border-radius: 50%;
+	overflow: hidden;
+	isolation: isolate;
+	border: 1px solid rgba(255, 255, 255, 0.24);
+	background:
+		radial-gradient(circle at 50% 118%, rgba(1, 177, 168, 0.42), transparent 58%),
+		radial-gradient(circle at 34% 24%, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.03) 52%, transparent 72%),
+		rgba(255, 255, 255, 0.04);
+	box-shadow:
+		inset 0 0 0 5px rgba(255, 255, 255, 0.035),
+		inset 0 -20px 40px rgba(0, 0, 0, 0.38),
+		inset 0 12px 28px rgba(255, 255, 255, 0.07),
+		0 0 0 8px rgba(1, 133, 182, 0.08),
+		0 34px 70px -22px rgba(1, 133, 182, 0.75);
+}
+/* air swirling inside */
+.pl-swirl {
+	position: absolute;
+	inset: -10%;
+	z-index: 0;
+	background: conic-gradient(from 0deg, transparent 0 55%, rgba(255, 255, 255, 0.11) 72%, transparent 88%);
+	animation: pl-turn 1.9s linear infinite;
+}
+/* the logo, faint, behind the balls */
+.pl-mark {
+	position: absolute;
+	inset: 26%;
+	z-index: 0;
+	width: 48%;
+	height: 48%;
+	object-fit: contain;
+	filter: brightness(0) invert(1);
+	opacity: 0.09;
+}
+/* specular highlight over everything */
+.pl-glass {
+	position: absolute;
+	inset: 0;
+	z-index: 3;
+	border-radius: 50%;
+	pointer-events: none;
+	background:
+		radial-gradient(ellipse 34% 20% at 32% 17%, rgba(255, 255, 255, 0.42), transparent 70%),
+		radial-gradient(ellipse 60% 12% at 50% 94%, rgba(255, 255, 255, 0.1), transparent 70%);
+}
+
+/* A ball goes round the centre (orbit), held out at its own distance (arm), bobbing up and down (bob). */
+.pl-orbit {
+	position: absolute;
+	left: 50%;
+	top: 50%;
+	width: 0;
+	height: 0;
+	z-index: 1;
+	will-change: transform;
+	animation: pl-turn var(--d) linear var(--delay) infinite var(--dir, normal);
+}
+.pl-arm {
+	position: absolute;
+	transform: translateX(var(--r));
+}
+.pl-bob {
+	position: absolute;
+	left: calc(var(--s) / -2);
+	top: calc(var(--s) / -2);
+	animation: pl-bob var(--b) ease-in-out var(--delay) infinite alternate;
+}
+@keyframes pl-turn {
+	to { transform: rotate(360deg); }
+}
+@keyframes pl-bob {
+	from { transform: translateY(calc(var(--g) * -0.085)); }
+	to { transform: translateY(calc(var(--g) * 0.085)); }
+}
+
+/* ---------- a lotto ball: coloured, glossy, number on a white disc ---------- */
+.pl-ball {
+	position: relative;
+	display: grid;
+	place-items: center;
+	width: var(--s);
+	height: var(--s);
+	border-radius: 50%;
+	background: radial-gradient(circle at 32% 28%, var(--hi) 0%, var(--base) 50%, var(--lo) 100%);
+	box-shadow:
+		inset -2px -3px 6px rgba(0, 0, 0, 0.28),
+		inset 1px 2px 3px rgba(255, 255, 255, 0.25),
+		0 4px 10px rgba(0, 0, 0, 0.35);
+}
+.pl-ball > span {
+	display: grid;
+	place-items: center;
+	width: 60%;
+	height: 60%;
+	border-radius: 50%;
+	background: #fff;
+	color: #0b1f3a;
+	font-family: 'Montserrat', 'Poppins', system-ui, sans-serif;
+	font-weight: 800;
+	font-size: calc(var(--s) * 0.32);
+	line-height: 1;
+	letter-spacing: -0.02em;
+	font-variant-numeric: tabular-nums;
+	box-shadow: inset 0 -1px 2px rgba(0, 0, 0, 0.18);
+}
+.pl-ball::after {
+	content: '';
+	position: absolute;
+	top: 8%;
+	left: 17%;
+	width: 34%;
+	height: 22%;
+	border-radius: 50%;
+	background: rgba(255, 255, 255, 0.6);
+	filter: blur(1px);
+	transform: rotate(-28deg);
+}
+/* Lotto balls are coloured by number: 1-18, 19-36, 37-54, 55-72, 73-90 */
+.pl-c0 { --hi: #8fe1ff; --base: #12a4dc; --lo: #055f88; }
+.pl-c1 { --hi: #8cf5e3; --base: #10bfa9; --lo: #06766a; }
+.pl-c2 { --hi: #fff3a6; --base: #f8c613; --lo: #b07c06; }
+.pl-c3 { --hi: #ffbcb1; --base: #f0604d; --lo: #a12a20; }
+.pl-c4 { --hi: #d9ccff; --base: #8a6cf0; --lo: #4a2fa3; }
+
+/* ---------- stand and tray: where drawn balls land ---------- */
+.pl-neck {
+	width: calc(var(--g) * 0.2);
+	height: 14px;
+	margin-top: -2px;
+	border-radius: 0 0 8px 8px;
+	background: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.05));
+	border: 1px solid rgba(255, 255, 255, 0.16);
+	border-top: 0;
+}
+.pl-tray {
+	display: flex;
+	gap: 8px;
+	margin-top: 2px;
+	padding: 8px 10px;
+	border-radius: 999px;
+	background: linear-gradient(180deg, rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.03));
+	border: 1px solid rgba(255, 255, 255, 0.16);
+	box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.35), 0 12px 30px -12px rgba(0, 0, 0, 0.6);
+}
+.pl-slot {
+	--s: 34px;
+	width: var(--s);
+	height: var(--s);
+	border-radius: 50%;
+	background: rgba(0, 0, 0, 0.28);
+	box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.45), 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+.pl-slot > .pl-ball {
+	animation: pl-drop 0.55s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+@keyframes pl-drop {
+	0% { transform: translateY(-30px) scale(0.55); opacity: 0; }
+	60% { opacity: 1; }
+	100% { transform: none; opacity: 1; }
+}
+/* the full set glows once before the next round (on the slot, so the balls' drop is not restarted) */
+.pl-tray[data-complete] .pl-slot {
+	animation: pl-glow 1s ease-in-out 0.4s both;
+}
+@keyframes pl-glow {
+	0%, 100% { box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.45), 0 0 0 0 rgba(253, 191, 3, 0); }
+	45% { box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.45), 0 0 16px 3px rgba(253, 191, 3, 0.7); }
+}
+
+/* ---------- words ---------- */
+.pl-words {
+	margin-top: 26px;
+	height: 26px;
+	text-align: center;
+	font-family: 'Poppins', system-ui, sans-serif;
+	font-size: 17px;
+	font-weight: 600;
+	letter-spacing: 0.01em;
+	color: #fff;
+	text-shadow: 0 2px 12px rgba(1, 133, 182, 0.6);
+}
+.pl-words > span {
+	display: inline-block;
+	animation: pl-word 0.45s cubic-bezier(0.2, 0.9, 0.3, 1) both;
+}
+@keyframes pl-word {
+	from { transform: translateY(10px); opacity: 0; filter: blur(3px); }
+	to { transform: none; opacity: 1; filter: none; }
+}
+.pl-shimmer {
+	position: relative;
+	width: 132px;
+	height: 3px;
+	margin-top: 14px;
+	border-radius: 999px;
+	overflow: hidden;
+	background: rgba(255, 255, 255, 0.12);
+}
+.pl-shimmer::after {
+	content: '';
+	position: absolute;
+	inset: 0;
+	width: 45%;
+	border-radius: inherit;
+	background: linear-gradient(90deg, transparent, #01b1a8, #fdbf03, transparent);
+	animation: pl-sweep 1.3s ease-in-out infinite;
+}
+@keyframes pl-sweep {
+	from { transform: translateX(-110%); }
+	to { transform: translateX(240%); }
+}
+.pl-brand {
+	margin-top: 18px;
+	font-family: 'Montserrat', 'Poppins', system-ui, sans-serif;
+	font-size: 11px;
+	font-weight: 700;
+	letter-spacing: 0.32em;
+	text-transform: uppercase;
+	color: rgba(255, 255, 255, 0.45);
+}
+.pl-brand b {
+	color: #fdbf03;
+	font-weight: 800;
+}
+
+.pl-sr {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: -1px;
+	overflow: hidden;
+	clip: rect(0 0 0 0);
+	white-space: nowrap;
+}
+
+/* Small phones: smaller tray so it never touches the edges */
+@media (max-width: 360px) {
+	.pl-slot { --s: 30px; }
+	.pl-tray { gap: 6px; padding: 7px 8px; }
+}
+
+/* Reduced motion: the machine stands still (balls stay where they are in the globe), new balls fade in. */
+@media (prefers-reduced-motion: reduce) {
+	.pl-orbit, .pl-bob, .pl-swirl, .pl-speck, .pl-shimmer::after { animation-play-state: paused; }
+	.pl-stage, .pl-words > span { animation: pl-fade-in 0.3s ease-out both; }
+	.pl-slot > .pl-ball { animation: pl-fade-in 0.3s ease-out both; }
+	.pl-tray[data-complete] .pl-slot { animation: none; }
+	.pl-bar { transition: none; }
+	.pl-bar[data-state='loading'] { animation: none; transform: scaleX(0.6); }
+}
